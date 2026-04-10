@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>T.LOP Sentinel — Institutional Intelligence</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ── REPLACE THESE TWO VALUES BEFORE DEPLOYING ── */
+/* See setup guide below */
+
+:root{
+  --bg:#020406;--card:#06090E;--card2:#080C13;
+  --border:rgba(255,255,255,0.07);--border2:rgba(99,102,241,0.22);
+  --indigo:#6366F1;--il:#818CF8;--id:#4338CA;
+  --gold:#C9A84C;--gl:#E8C96A;
+  --red:#EF4444;--green:#22C55E;--amber:#F59E0B;
+  --text:#E2DDD4;--muted:rgba(255,255,255,0.4);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:14px;-webkit-text-size-adjust:100%;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;line-height:1.6;overflow-x:hidden;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 65% 50% at -5% -5%,rgba(99,102,241,0.13) 0%,transparent 50%),
+             radial-gradient(ellipse 45% 45% at 105% 105%,rgba(6,182,212,0.07) 0%,transparent 50%);}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(99,102,241,0.04) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(99,102,241,0.04) 1px,transparent 1px);
+  background-size:40px 40px;}
+
+/* ── SCREENS ── */
+.screen{display:none;position:relative;z-index:1;}
+.screen.active{display:flex;}
+
+/* ── LOGIN SCREEN ── */
+#login-screen{min-height:100vh;align-items:center;justify-content:center;padding:20px;}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:40px 36px;width:100%;max-width:400px;}
+.login-logo{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:20px;}
+.logo-icon{width:52px;height:52px;border-radius:15px;background:linear-gradient(135deg,var(--id),var(--indigo));display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 0 28px rgba(99,102,241,0.5);}
+.logo-text-main{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:#fff;}
+.logo-text-sub{font-size:9px;color:rgba(201,168,76,0.7);letter-spacing:2px;margin-top:1px;}
+.login-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:#fff;text-align:center;margin-bottom:4px;}
+.login-sub{font-size:12px;color:var(--muted);text-align:center;margin-bottom:24px;}
+.field-label{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;display:block;margin-bottom:5px;}
+.field-input{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:#fff;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;margin-bottom:12px;}
+.field-input:focus{border-color:rgba(99,102,241,0.4);}
+.field-input::placeholder{color:rgba(255,255,255,0.18);}
+.field-select{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:#fff;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;margin-bottom:12px;}
+.field-select option{background:var(--card);}
+.btn-main{width:100%;background:linear-gradient(135deg,var(--id),var(--indigo));border:none;border-radius:11px;padding:13px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;box-shadow:0 4px 18px rgba(99,102,241,0.4);transition:transform .2s;margin-top:4px;}
+.btn-main:hover{transform:translateY(-1px);}
+.btn-main:disabled{opacity:.6;cursor:default;transform:none;}
+.login-error{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:9px;padding:10px 13px;font-size:12px;color:#f87171;margin-bottom:12px;display:none;}
+.login-demo{background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:10px;padding:12px;margin-top:14px;font-size:12px;text-align:center;color:var(--muted);}
+.login-demo strong{color:var(--il);}
+.login-tabs{display:flex;background:var(--card2);border-radius:10px;padding:4px;margin-bottom:22px;gap:4px;}
+.login-tab{flex:1;padding:8px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;text-align:center;transition:all .2s;border:none;background:none;font-family:'DM Sans',sans-serif;}
+.login-tab.active{background:rgba(99,102,241,0.2);color:#fff;}
+
+/* ── APP LAYOUT ── */
+#app-screen{flex-direction:column;min-height:100vh;}
+.topbar{height:58px;background:rgba(2,4,6,0.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:200;flex-shrink:0;}
+.tb-left{display:flex;align-items:center;gap:12px;}
+.hamburger{display:none;background:none;border:none;color:var(--text);font-size:20px;cursor:pointer;padding:4px;}
+.tb-brand{display:flex;align-items:center;gap:9px;text-decoration:none;}
+.tb-icon{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--id),var(--indigo));display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 14px rgba(99,102,241,0.5);flex-shrink:0;}
+.tb-name{font-size:13px;font-weight:800;color:#fff;}
+.tb-tag{font-size:9px;color:rgba(201,168,76,0.7);letter-spacing:1.5px;}
+.tb-sep{width:1px;height:26px;background:var(--border);}
+.tb-inst-name{font-size:12px;font-weight:600;color:var(--il);}
+.tb-inst-role{font-size:10px;color:var(--muted);}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.tb-pulse{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 7px var(--red);animation:pulse 1.5s ease-in-out infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.tb-btn{background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:8px;padding:5px 11px;color:var(--text);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;display:inline-flex;align-items:center;gap:4px;}
+.tb-btn:hover{background:rgba(255,255,255,0.09);}
+
+/* ── BODY ── */
+.app-body{display:flex;flex:1;overflow:hidden;}
+
+/* ── SIDEBAR ── */
+.sidebar{width:224px;flex-shrink:0;background:rgba(3,5,8,0.7);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:58px;height:calc(100vh - 58px);overflow-y:auto;transition:transform .3s ease;}
+.sidebar::-webkit-scrollbar{width:2px;}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(99,102,241,0.2);}
+.sb-section{padding:14px 10px 6px;}
+.sb-label{font-size:9px;font-weight:700;letter-spacing:2.5px;color:var(--muted);padding:0 8px;margin-bottom:6px;text-transform:uppercase;}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;cursor:pointer;transition:all .2s;border:1px solid transparent;margin-bottom:1px;font-family:'DM Sans',sans-serif;background:none;width:100%;text-align:left;}
+.nav-btn:hover{background:rgba(99,102,241,0.07);border-color:var(--border2);}
+.nav-btn.active{background:rgba(99,102,241,0.13);border-color:rgba(99,102,241,0.32);}
+.nav-icon{font-size:15px;width:18px;text-align:center;flex-shrink:0;}
+.nav-label{font-size:12px;font-weight:500;color:var(--muted);line-height:1;flex:1;}
+.nav-btn.active .nav-label{color:#fff;font-weight:600;}
+.nav-badge{border-radius:8px;padding:1px 7px;font-size:9px;font-weight:700;}
+.nb-red{background:rgba(239,68,68,0.18);color:#f87171;border:1px solid rgba(239,68,68,0.3);}
+.sb-footer{margin-top:auto;padding:14px 12px;}
+.sb-plan{background:linear-gradient(135deg,rgba(99,102,241,0.08),rgba(6,182,212,0.06));border:1px solid rgba(99,102,241,0.18);border-radius:11px;padding:13px;}
+.sb-plan-name{font-size:11px;font-weight:700;color:var(--il);margin-bottom:2px;}
+.sb-plan-inst{font-size:12px;font-weight:700;color:#fff;margin-bottom:3px;}
+.sb-plan-detail{font-size:10px;color:var(--muted);}
+.sb-plan-status{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--green);margin-top:6px;}
+.status-dot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;padding:22px;}
+.content::-webkit-scrollbar{width:4px;}
+.content::-webkit-scrollbar-thumb{background:rgba(99,102,241,0.2);border-radius:4px;}
+
+/* ── PAGES ── */
+.page{display:none;}
+.page.active{display:block;}
+.page-header{margin-bottom:20px;}
+.page-header-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px;}
+.page-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:#fff;display:flex;align-items:center;gap:8px;}
+.page-sub{font-size:12px;color:var(--muted);}
+
+/* ── STAT CARDS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:11px;margin-bottom:20px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:15px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--stat-color,var(--indigo));}
+.stat-value{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;line-height:1;margin-bottom:4px;}
+.stat-label{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.stat-note{font-size:11px;font-weight:600;margin-top:4px;}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:18px;margin-bottom:14px;}
+.card-title{font-size:13px;font-weight:700;color:#fff;margin-bottom:3px;display:flex;align-items:center;gap:6px;}
+.card-sub{font-size:11px;color:var(--muted);margin-bottom:14px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;}
+.b-red{background:rgba(239,68,68,0.12);color:#f87171;border:1px solid rgba(239,68,68,0.25);}
+.b-green{background:rgba(34,197,94,0.12);color:#4ade80;border:1px solid rgba(34,197,94,0.25);}
+.b-amber{background:rgba(245,158,11,0.12);color:#fbbf24;border:1px solid rgba(245,158,11,0.25);}
+.b-indigo{background:rgba(99,102,241,0.12);color:#a5b4fc;border:1px solid rgba(99,102,241,0.25);}
+.b-muted{background:rgba(255,255,255,0.05);color:var(--muted);border:1px solid var(--border);}
+
+/* ── BUTTONS ── */
+.btn{padding:8px 16px;border-radius:9px;font-weight:600;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:5px;}
+.btn-primary{background:linear-gradient(135deg,var(--id),var(--indigo));color:#fff;box-shadow:0 3px 12px rgba(99,102,241,0.35);}
+.btn-primary:hover{transform:translateY(-1px);}
+.btn-primary:disabled{opacity:.6;cursor:default;transform:none;}
+.btn-sm{padding:5px 12px;font-size:11px;border-radius:7px;}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--il);}
+.btn-danger{background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.25);color:#f87171;}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;}
+.data-table{width:100%;border-collapse:collapse;font-size:12px;}
+.data-table th{background:var(--card2);color:var(--muted);font-size:9px;letter-spacing:1.5px;font-weight:700;padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);text-transform:uppercase;white-space:nowrap;}
+.data-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.03);color:#bbb;vertical-align:middle;}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:rgba(99,102,241,0.03);}
+
+/* ── ALERT ITEM ── */
+.alert-item{display:flex;align-items:flex-start;gap:12px;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);border-radius:12px;padding:13px 15px;margin-bottom:9px;}
+.alert-icon{font-size:18px;flex-shrink:0;margin-top:1px;}
+.alert-title{font-size:13px;font-weight:700;color:#fff;margin-bottom:2px;}
+.alert-detail{font-size:12px;color:var(--muted);line-height:1.5;}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:48px 20px;color:var(--muted);}
+.empty-icon{font-size:40px;margin-bottom:12px;}
+.empty-text{font-size:13px;}
+
+/* ── FORM ROW ── */
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px;}
+.form-group{display:flex;flex-direction:column;gap:4px;}
+.form-label{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.form-input{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:9px 11px;color:#fff;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;width:100%;}
+.form-input:focus{border-color:rgba(99,102,241,0.35);}
+.form-input::placeholder{color:rgba(255,255,255,0.16);}
+.form-select{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:9px 11px;color:#fff;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;width:100%;}
+.form-select option{background:var(--card);}
+.form-textarea{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:9px 11px;color:#fff;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;width:100%;resize:none;line-height:1.5;}
+.form-textarea:focus{border-color:rgba(99,102,241,0.35);}
+.form-textarea::placeholder{color:rgba(255,255,255,0.16);}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:70px;right:20px;z-index:500;background:var(--card);border:1px solid rgba(99,102,241,0.3);border-radius:11px;padding:11px 16px;font-size:12px;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,0.5);display:flex;align-items:center;gap:9px;max-width:270px;transform:translateX(130%);transition:transform .3s ease;}
+.toast.show{transform:translateX(0);}
+
+/* ── LOADING ── */
+.loader{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── PROGRESS BAR ── */
+.progress-bar{height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;margin-top:6px;}
+.progress-fill{height:100%;border-radius:3px;transition:width .5s ease;}
+
+/* ── BILLING CARD ── */
+.billing-card{background:linear-gradient(135deg,rgba(201,168,76,0.08),rgba(99,102,241,0.06));border:1px solid rgba(201,168,76,0.2);border-radius:14px;padding:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:14px;}
+.billing-left{}
+.billing-plan{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:#fff;margin-bottom:3px;}
+.billing-inst{font-size:12px;color:var(--muted);}
+.billing-right{text-align:right;}
+.billing-status{display:inline-flex;align-items:center;gap:5px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.25);border-radius:20px;padding:5px 14px;font-size:12px;font-weight:700;color:#4ade80;margin-bottom:6px;}
+.billing-price{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--gl);}
+.billing-period{font-size:11px;color:var(--muted);}
+
+/* ── RESPONSIVE ── */
+@media(max-width:720px){
+  .hamburger{display:flex;}
+  .sidebar{position:fixed;top:58px;left:0;bottom:0;z-index:150;transform:translateX(-100%);background:rgba(2,4,6,0.98);width:220px;}
+  .sidebar.open{transform:translateX(0);}
+  .content{padding:14px;}
+  .grid-2{grid-template-columns:1fr;}
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+  .tb-inst-name,.tb-sep,.tb-inst-role{display:none;}
+  .billing-card{flex-direction:column;}
+  .billing-right{text-align:left;}
+}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"><span id="toast-icon">✅</span><span id="toast-msg"></span></div>
+
+<!-- ════════════════════════════════════════════════════════
+     LOGIN / REGISTER SCREEN
+═══════════════════════════════════════════════════════════ -->
+<div class="screen active" id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="logo-icon">🛡️</div>
+      <div>
+        <div class="logo-text-main">T.LOP Sentinel</div>
+        <div class="logo-text-sub">INSTITUTIONAL INTELLIGENCE</div>
+      </div>
+    </div>
+
+    <div class="login-tabs">
+      <button class="login-tab active" id="tab-login" onclick="switchAuthTab('login')">Login</button>
+      <button class="login-tab" id="tab-register" onclick="switchAuthTab('register')">Register Institution</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="login-form">
+      <div class="login-error" id="login-error"></div>
+      <label class="field-label">Email</label>
+      <input class="field-input" id="l-email" type="email" placeholder="your@email.com" value="admin@sentinel.zm"/>
+      <label class="field-label">Password</label>
+      <input class="field-input" id="l-pass" type="password" placeholder="••••••••" value="sentinel2026"/>
+      <button class="btn-main" id="login-btn" onclick="doLogin()">🛡️ Enter Sentinel</button>
+      <div class="login-demo">
+        Demo: <strong><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="85e4e1e8ecebc5f6e0ebf1ecebe0e9abffe8">[email&#160;protected]</a></strong> / <strong>sentinel2026</strong>
+      </div>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="register-form" style="display:none;">
+      <div class="login-error" id="reg-error"></div>
+      <label class="field-label">Institution Name</label>
+      <input class="field-input" id="r-inst" placeholder="e.g. Lusaka Trust Hospital"/>
+      <label class="field-label">Sector</label>
+      <select class="field-select" id="r-sector">
+        <option value="hospital">Hospital / Clinic</option>
+        <option value="school">School / University</option>
+        <option value="ngo">NGO</option>
+        <option value="company">Company</option>
+        <option value="government">Government Department</option>
+        <option value="mining">Mining Company</option>
+        <option value="factory">Factory</option>
+      </select>
+      <label class="field-label">Your Name</label>
+      <input class="field-input" id="r-name" placeholder="Full name"/>
+      <label class="field-label">Email</label>
+      <input class="field-input" id="r-email" type="email" placeholder="official@institution.zm"/>
+      <label class="field-label">Password (min 6 characters)</label>
+      <input class="field-input" id="r-pass" type="password" placeholder="••••••••"/>
+      <button class="btn-main" id="reg-btn" onclick="doRegister()">Register Institution →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     APP SCREEN
+═══════════════════════════════════════════════════════════ -->
+<div class="screen" id="app-screen">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="tb-left">
+      <button class="hamburger" onclick="toggleSidebar()">☰</button>
+      <div class="tb-brand">
+        <div class="tb-icon">🛡️</div>
+        <div>
+          <div class="tb-name">T.LOP SENTINEL</div>
+          <div class="tb-tag">INSTITUTIONAL INTELLIGENCE</div>
+        </div>
+      </div>
+      <div class="tb-sep"></div>
+      <div>
+        <div class="tb-inst-name" id="tb-inst-name">Loading...</div>
+        <div class="tb-inst-role" id="tb-inst-role">Admin</div>
+      </div>
+    </div>
+    <div class="tb-right">
+      <div class="tb-pulse"></div>
+      <button class="tb-btn" onclick="goPage('alerts')" id="tb-alerts-btn">🚨 Alerts</button>
+      <button class="tb-btn" onclick="doLogout()" style="color:#f87171;">↩ Logout</button>
+    </div>
+  </div>
+
+  <div class="app-body">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+      <div class="sb-section">
+        <div class="sb-label">Command</div>
+        <button class="nav-btn active" id="nav-dashboard" onclick="goPage('dashboard')">
+          <span class="nav-icon">🏠</span><span class="nav-label">Dashboard</span>
+        </button>
+        <button class="nav-btn" id="nav-alerts" onclick="goPage('alerts')">
+          <span class="nav-icon">🚨</span><span class="nav-label">Alerts</span>
+          <span class="nav-badge nb-red" id="alert-badge" style="display:none;">0</span>
+        </button>
+      </div>
+      <div class="sb-section">
+        <div class="sb-label">Modules</div>
+        <button class="nav-btn" id="nav-stock" onclick="goPage('stock')">
+          <span class="nav-icon">📦</span><span class="nav-label">Stock Management</span>
+        </button>
+        <button class="nav-btn" id="nav-procurement" onclick="goPage('procurement')">
+          <span class="nav-icon">💰</span><span class="nav-label">Procurement</span>
+        </button>
+        <button class="nav-btn" id="nav-reports" onclick="goPage('reports')">
+          <span class="nav-icon">📋</span><span class="nav-label">Reports</span>
+        </button>
+      </div>
+      <div class="sb-section">
+        <div class="sb-label">Account</div>
+        <button class="nav-btn" id="nav-billing" onclick="goPage('billing')">
+          <span class="nav-icon">💳</span><span class="nav-label">Billing</span>
+        </button>
+        <button class="nav-btn" id="nav-settings" onclick="goPage('settings')">
+          <span class="nav-icon">⚙️</span><span class="nav-label">Settings</span>
+        </button>
+      </div>
+      <div class="sb-footer">
+        <div class="sb-plan">
+          <div class="sb-plan-name">T.LOP SENTINEL</div>
+          <div class="sb-plan-inst" id="sb-inst-name">Loading...</div>
+          <div class="sb-plan-detail" id="sb-sector">—</div>
+          <div class="sb-plan-status">
+            <div class="status-dot"></div>
+            Rule engine active
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- ─── DASHBOARD ─── -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div class="page-header-row">
+            <div class="page-title">🏠 Dashboard</div>
+            <div style="font-size:11px;color:var(--muted);" id="dash-time"></div>
+          </div>
+          <div class="page-sub">Your institutional intelligence overview</div>
+        </div>
+
+        <!-- STAT CARDS -->
+        <div class="stats-grid">
+          <div class="stat-card" style="--stat-color:var(--indigo);">
+            <div class="stat-value" style="color:var(--il);" id="stat-inst">—</div>
+            <div class="stat-label">Institution</div>
+            <div class="stat-note" style="color:var(--il);" id="stat-sector">Loading...</div>
+          </div>
+          <div class="stat-card" style="--stat-color:var(--amber);">
+            <div class="stat-value" style="color:var(--amber);" id="stat-stock">—</div>
+            <div class="stat-label">Stock Items</div>
+            <div class="stat-note" style="color:var(--muted);">Total tracked</div>
+          </div>
+          <div class="stat-card" style="--stat-color:var(--red);">
+            <div class="stat-value" style="color:var(--red);" id="stat-alerts">—</div>
+            <div class="stat-label">Active Alerts</div>
+            <div class="stat-note" style="color:var(--red);" id="stat-alerts-note">Rule engine</div>
+          </div>
+          <div class="stat-card" style="--stat-color:var(--green);">
+            <div class="stat-value" style="color:var(--green);">Active</div>
+            <div class="stat-label">Account Status</div>
+            <div class="stat-note" style="color:var(--green);">Basic Plan</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">🚨 Recent Alerts</div>
+            <div class="card-sub">Generated by rule engine — no AI needed</div>
+            <div id="dash-alerts-preview">
+              <div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">Loading alerts...</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">📦 Low Stock Items</div>
+            <div class="card-sub">Items below minimum threshold (qty &lt; 10)</div>
+            <div id="dash-low-stock">
+              <div class="empty-state"><div class="empty-icon">📦</div><div class="empty-text">Loading stock...</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">⚡ Sentinel Rule Engine</div>
+          <div class="card-sub">Core detection logic — works without internet or AI</div>
+          <table class="data-table">
+            <thead><tr><th>Rule</th><th>Condition</th><th>Alert Generated</th><th>Severity</th></tr></thead>
+            <tbody>
+              <tr><td>Low Stock</td><td>Quantity &lt; 10 units</td><td>Low Stock Alert</td><td><div class="badge b-red">CRITICAL</div></td></tr>
+              <tr><td>Very Low Stock</td><td>Quantity &lt; 5 units</td><td>Critical Stock Alert</td><td><div class="badge b-red">CRITICAL</div></td></tr>
+              <tr><td>Out of Stock</td><td>Quantity = 0</td><td>Stockout Alert</td><td><div class="badge b-red">CRITICAL</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ─── ALERTS ─── -->
+      <div class="page" id="page-alerts">
+        <div class="page-header">
+          <div class="page-header-row">
+            <div class="page-title">🚨 Live Alerts</div>
+            <div class="badge b-red" id="alerts-count-badge">Loading...</div>
+          </div>
+          <div class="page-sub">Rule-based detection — generated automatically from your stock data</div>
+        </div>
+        <div id="alerts-list">
+          <div class="empty-state"><div class="loader"></div></div>
+        </div>
+      </div>
+
+      <!-- ─── STOCK ─── -->
+      <div class="page" id="page-stock">
+        <div class="page-header">
+          <div class="page-header-row">
+            <div class="page-title">📦 Stock Management</div>
+            <button class="btn btn-primary btn-sm" onclick="toggleStockForm()">+ Add Item</button>
+          </div>
+          <div class="page-sub">Track every item · Sentinel auto-generates alerts when stock runs low</div>
+        </div>
+
+        <!-- ADD STOCK FORM -->
+        <div class="card" id="stock-form-card" style="display:none;">
+          <div class="card-title">➕ Add New Stock Item</div>
+          <div class="card-sub">Sentinel will automatically alert when quantity drops below 10</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Item Name</label>
+              <input class="form-input" id="si-name" placeholder="e.g. Surgical Gloves"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <select class="form-select" id="si-cat">
+                <option value="medicine">Medicine</option>
+                <option value="equipment">Equipment</option>
+                <option value="consumable">Consumable</option>
+                <option value="chemical">Chemical</option>
+                <option value="spare_part">Spare Part</option>
+                <option value="stationery">Stationery</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Department</label>
+              <input class="form-input" id="si-dept" placeholder="e.g. Pharmacy"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Quantity</label>
+              <input class="form-input" type="number" id="si-qty" placeholder="0" min="0"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Unit</label>
+              <input class="form-input" id="si-unit" placeholder="e.g. boxes, litres, kg"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Unit Cost (K)</label>
+              <input class="form-input" type="number" id="si-cost" placeholder="0.00" min="0" step="0.01"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Supplier</label>
+              <input class="form-input" id="si-supplier" placeholder="Supplier name"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Reorder Level</label>
+              <input class="form-input" type="number" id="si-reorder" placeholder="10" min="0" value="10"/>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" id="save-stock-btn" onclick="saveStockItem()">💾 Save Item</button>
+            <button class="btn btn-outline" onclick="toggleStockForm()">Cancel</button>
+          </div>
+        </div>
+
+        <!-- STOCK LIST -->
+        <div class="card">
+          <div class="card-title">📋 Stock Register</div>
+          <div class="card-sub">All items · <span id="stock-total-count">—</span> items tracked · Sentinel monitors 24/7</div>
+          <div id="stock-list">
+            <div class="empty-state"><div class="loader"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── PROCUREMENT ─── -->
+      <div class="page" id="page-procurement">
+        <div class="page-header">
+          <div class="page-header-row">
+            <div class="page-title">💰 Procurement</div>
+            <button class="btn btn-primary btn-sm" onclick="toggleProcForm()">+ Add Record</button>
+          </div>
+          <div class="page-sub">Track procurement records · Sentinel detects price anomalies</div>
+        </div>
+
+        <div class="card" id="proc-form-card" style="display:none;">
+          <div class="card-title">➕ Add Procurement Record</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Supplier Name</label>
+              <input class="form-input" id="p-supplier" placeholder="e.g. MedSupply Ltd"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Product / Item</label>
+              <input class="form-input" id="p-product" placeholder="e.g. Surgical Gloves"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Quantity</label>
+              <input class="form-input" type="number" id="p-qty" placeholder="100"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Unit Price (K)</label>
+              <input class="form-input" type="number" id="p-price" placeholder="0.00" step="0.01"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Department</label>
+              <input class="form-input" id="p-dept" placeholder="Pharmacy"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Invoice Number</label>
+              <input class="form-input" id="p-invoice" placeholder="INV-001"/>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" id="save-proc-btn" onclick="saveProcRecord()">💾 Save Record</button>
+            <button class="btn btn-outline" onclick="toggleProcForm()">Cancel</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📋 Procurement Records</div>
+          <div class="card-sub">All procurement entries for your institution</div>
+          <div id="proc-list">
+            <div class="empty-state"><div class="loader"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── REPORTS ─── -->
+      <div class="page" id="page-reports">
+        <div class="page-header">
+          <div class="page-title">📋 Reports</div>
+          <div class="page-sub">Summary reports generated from your data</div>
+        </div>
+        <div id="reports-content">
+          <div class="empty-state"><div class="loader"></div></div>
+        </div>
+      </div>
+
+      <!-- ─── BILLING ─── -->
+      <div class="page" id="page-billing">
+        <div class="page-header">
+          <div class="page-title">💳 Billing & Subscription</div>
+          <div class="page-sub">Your current plan and payment details</div>
+        </div>
+
+        <div class="billing-card">
+          <div class="billing-left">
+            <div class="billing-plan">Basic Plan</div>
+            <div class="billing-inst" id="billing-inst-name">Loading...</div>
+          </div>
+          <div class="billing-right">
+            <div><div class="billing-status"><div class="status-dot"></div>Active</div></div>
+            <div class="billing-price">K3,000<span class="billing-period">/month</span></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">📦 What's Included</div>
+            <div class="card-sub">Your current plan features</div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:#ccc;">
+              <div>✅ Stock Management Module</div>
+              <div>✅ Procurement Tracking</div>
+              <div>✅ Automatic Alert Engine</div>
+              <div>✅ Monthly Reports</div>
+              <div>✅ Up to 5 Users</div>
+              <div>✅ Data Isolation & Security</div>
+              <div>⬜ AI Explanations (Professional)</div>
+              <div>⬜ Early Warning Engine (Professional)</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">💰 Payment</div>
+            <div class="card-sub">Pay via Airtel Money</div>
+            <div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:4px;">0979 508 886</div>
+            <div style="font-size:12px;color:var(--gl);margin-bottom:12px;">Martin Mainza — T.LOP Group</div>
+            <div style="font-size:13px;color:var(--muted);line-height:1.7;">
+              After payment, WhatsApp your transaction reference to:<br/>
+              <strong style="color:#fff;">+260 979 508 886</strong><br/>
+              Your plan will be activated within 1 hour.
+            </div>
+            <a href="https://wa.me/260979508886?text=Hi%20Martin%2C%20I%20want%20to%20upgrade%20T.LOP%20Sentinel" target="_blank" style="display:inline-flex;align-items:center;gap:6px;margin-top:14px;background:rgba(37,211,102,0.1);border:1px solid rgba(37,211,102,0.25);border-radius:9px;padding:9px 14px;text-decoration:none;font-size:13px;font-weight:600;color:#4ade80;">
+              💬 WhatsApp to Upgrade
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── SETTINGS ─── -->
+      <div class="page" id="page-settings">
+        <div class="page-header">
+          <div class="page-title">⚙️ Settings</div>
+          <div class="page-sub">Your account and institution settings</div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">👤 Account Info</div>
+            <div id="account-info" style="font-size:13px;color:#ccc;line-height:2.4;">Loading...</div>
+          </div>
+          <div class="card">
+            <div class="card-title">📞 Support</div>
+            <a href="https://wa.me/260979508886" target="_blank" style="display:flex;align-items:center;gap:12px;background:rgba(37,211,102,0.07);border:1px solid rgba(37,211,102,0.2);border-radius:11px;padding:13px;text-decoration:none;margin-bottom:9px;">
+              <div style="font-size:20px;">💬</div>
+              <div><div style="font-size:13px;font-weight:700;color:#fff;">WhatsApp Support</div><div style="font-size:11px;color:var(--muted);">+260 979 508 886 · Martin Mutombo</div></div>
+            </a>
+            <a href="/cdn-cgi/l/email-protection#6904081b1d0007041c1d06040b065050290e04080005470a0604" style="display:flex;align-items:center;gap:12px;background:rgba(201,168,76,0.07);border:1px solid rgba(201,168,76,0.2);border-radius:11px;padding:13px;text-decoration:none;">
+              <div style="font-size:20px;">✉️</div>
+              <div><div style="font-size:13px;font-weight:700;color:#fff;">Email</div><div style="font-size:11px;color:var(--muted);"><span class="__cf_email__" data-cfemail="a5c8c4d7d1cccbc8d0d1cac8c7ca9c9ce5c2c8c4ccc98bc6cac8">[email&#160;protected]</span></div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /app-body -->
+</div><!-- /app-screen -->
+
+<!-- ════════════════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════════════════ -->
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// ══════════════════════════════════════════════════════════
+// ⚙️  CONFIGURATION — REPLACE THESE TWO VALUES
+// Get them from your Supabase project → Settings → API
+// ══════════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://yrupkzztwwnwdwdlpbyk.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlydXBrenp0d3dud2R3ZGxwYnlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3Njg1OTMsImV4cCI6MjA5MTM0NDU5M30.wKPKnYHbRH0rDXIsb9yW3bRv2FdXKF-Peb-hbORvArQ';
+// ══════════════════════════════════════════════════════════
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let currentUser = null;
+let currentInstitution = null;
+
+// ── TOAST ──────────────────────────────────────────────────
+function toast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-icon').textContent = type === 'ok' ? '✅' : type === 'err' ? '❌' : '⚠️';
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ── SIDEBAR TOGGLE ─────────────────────────────────────────
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ── CLOCK ──────────────────────────────────────────────────
+function startClock() {
+  function tick() {
+    const el = document.getElementById('dash-time');
+    if (el) el.textContent = new Date().toLocaleString('en-ZM', {
+      weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+  }
+  tick();
+  setInterval(tick, 1000);
+}
+
+// ── AUTH TAB ───────────────────────────────────────────────
+function switchAuthTab(tab) {
+  document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('register-form').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+  document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+}
+
+// ── LOGIN ──────────────────────────────────────────────────
+async function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass = document.getElementById('l-pass').value.trim();
+  if (!email || !pass) { showLoginError('Email and password required'); return; }
+
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loader"></span> Logging in...';
+
+  const { data, error } = await db.auth.signInWithPassword({ email, password: pass });
+
+  if (error) {
+    showLoginError(error.message);
+    btn.disabled = false;
+    btn.innerHTML = '🛡️ Enter Sentinel';
+    return;
+  }
+
+  currentUser = data.user;
+  await loadUserInstitution();
+  showApp();
+}
+
+// ── REGISTER ───────────────────────────────────────────────
+async function doRegister() {
+  const instName = document.getElementById('r-inst').value.trim();
+  const sector = document.getElementById('r-sector').value;
+  const fullName = document.getElementById('r-name').value.trim();
+  const email = document.getElementById('r-email').value.trim();
+  const pass = document.getElementById('r-pass').value.trim();
+
+  if (!instName || !fullName || !email || !pass) {
+    showRegError('All fields are required'); return;
+  }
+  if (pass.length < 6) { showRegError('Password must be at least 6 characters'); return; }
+
+  const btn = document.getElementById('reg-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loader"></span> Registering...';
+
+  // 1. Create auth user
+  const { data: authData, error: authErr } = await db.auth.signUp({
+    email, password: pass,
+    options: { data: { full_name: fullName } }
+  });
+
+  if (authErr) {
+    showRegError(authErr.message);
+    btn.disabled = false; btn.innerHTML = 'Register Institution →'; return;
+  }
+
+  // 2. Create institution
+  const { data: instData, error: instErr } = await db
+    .from('institutions')
+    .insert({ name: instName, sector, created_by: authData.user.id })
+    .select().single();
+
+  if (instErr) {
+    showRegError('Failed to create institution: ' + instErr.message);
+    btn.disabled = false; btn.innerHTML = 'Register Institution →'; return;
+  }
+
+  // 3. Create user profile
+  await db.from('user_profiles').insert({
+    id: authData.user.id,
+    institution_id: instData.id,
+    full_name: fullName,
+    email,
+    role: 'admin'
+  });
+
+  currentUser = authData.user;
+  currentInstitution = instData;
+  toast('Institution registered! Welcome to Sentinel.');
+  showApp();
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('login-error');
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 5000);
+}
+function showRegError(msg) {
+  const el = document.getElementById('reg-error');
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 5000);
+}
+
+// ── LOGOUT ─────────────────────────────────────────────────
+async function doLogout() {
+  await db.auth.signOut();
+  currentUser = null; currentInstitution = null;
+  document.getElementById('app-screen').classList.remove('active');
+  document.getElementById('login-screen').classList.add('active');
+}
+
+// ── LOAD INSTITUTION ───────────────────────────────────────
+async function loadUserInstitution() {
+  const { data } = await db.from('user_profiles')
+    .select('*, institutions(*)')
+    .eq('id', currentUser.id)
+    .single();
+
+  if (data?.institutions) {
+    currentInstitution = data.institutions;
+    currentUser._profile = data;
+  }
+}
+
+// ── SHOW APP ───────────────────────────────────────────────
+function showApp() {
+  document.getElementById('login-screen').classList.remove('active');
+  document.getElementById('app-screen').classList.add('active');
+
+  const inst = currentInstitution;
+  const instName = inst?.name || 'My Institution';
+  const sector = inst?.sector || '—';
+
+  document.getElementById('tb-inst-name').textContent = instName;
+  document.getElementById('tb-inst-role').textContent = sector.charAt(0).toUpperCase() + sector.slice(1);
+  document.getElementById('sb-inst-name').textContent = instName;
+  document.getElementById('sb-sector').textContent = sector;
+  document.getElementById('billing-inst-name').textContent = instName;
+  document.getElementById('account-info').innerHTML = `
+    <div>👤 ${currentUser._profile?.full_name || currentUser.email}</div>
+    <div>📧 ${currentUser.email}</div>
+    <div>🏢 ${instName}</div>
+    <div>🏭 ${sector}</div>
+    <div>🔑 Role: ${currentUser._profile?.role || 'admin'}</div>`;
+
+  startClock();
+  loadDashboard();
+  loadAlerts();
+}
+
+// ── NAVIGATION ─────────────────────────────────────────────
+function goPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const nb = document.getElementById('nav-' + name);
+  if (nb) nb.classList.add('active');
+  if (window.innerWidth <= 720) document.getElementById('sidebar').classList.remove('open');
+
+  if (name === 'stock') loadStock();
+  if (name === 'alerts') loadAlerts();
+  if (name === 'procurement') loadProcurement();
+  if (name === 'reports') loadReports();
+}
+
+// ── RULE ENGINE ─────────────────────────────────────────────
+function runStockAlerts(stockItems) {
+  const alerts = [];
+  for (const item of stockItems) {
+    if (item.quantity === 0) {
+      alerts.push({
+        title: `⛔ Out of Stock — ${item.name}`,
+        detail: `${item.department || 'General'} · 0 ${item.unit || 'units'} remaining · Stockout`,
+        severity: 'critical',
+        item
+      });
+    } else if (item.quantity < 5) {
+      alerts.push({
+        title: `🚨 Critical Low Stock — ${item.name}`,
+        detail: `${item.department || 'General'} · Only ${item.quantity} ${item.unit || 'units'} left · Reorder immediately`,
+        severity: 'critical',
+        item
+      });
+    } else if (item.quantity < (item.reorder_level || 10)) {
+      alerts.push({
+        title: `⚠️ Low Stock Alert — ${item.name}`,
+        detail: `${item.department || 'General'} · ${item.quantity} ${item.unit || 'units'} remaining · Below reorder level of ${item.reorder_level || 10}`,
+        severity: 'high',
+        item
+      });
+    }
+  }
+  return alerts;
+}
+
+// ── DASHBOARD ──────────────────────────────────────────────
+async function loadDashboard() {
+  if (!currentInstitution) return;
+
+  // Load stock count
+  const { data: stockData } = await db.from('stock_items')
+    .select('*').eq('institution_id', currentInstitution.id);
+
+  const stockItems = stockData || [];
+  const alerts = runStockAlerts(stockItems);
+  const lowItems = stockItems.filter(s => s.quantity < (s.reorder_level || 10));
+
+  // Update stats
+  document.getElementById('stat-inst').textContent = currentInstitution.name?.split(' ')[0] || '—';
+  document.getElementById('stat-sector').textContent = currentInstitution.sector || '—';
+  document.getElementById('stat-stock').textContent = stockItems.length;
+  document.getElementById('stat-alerts').textContent = alerts.length;
+  document.getElementById('stat-alerts-note').textContent = alerts.length > 0 ? `${alerts.filter(a=>a.severity==='critical').length} critical` : 'All clear ✅';
+
+  // Update alert badge
+  const badge = document.getElementById('alert-badge');
+  if (alerts.length > 0) {
+    badge.style.display = 'inline-flex';
+    badge.textContent = alerts.length;
+  }
+
+  // Dashboard alerts preview
+  const dashAlerts = document.getElementById('dash-alerts-preview');
+  if (alerts.length === 0) {
+    dashAlerts.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">No alerts. All stock levels healthy.</div></div>';
+  } else {
+    dashAlerts.innerHTML = alerts.slice(0, 3).map(a => `
+      <div class="alert-item" style="${a.severity === 'high' ? 'background:rgba(245,158,11,0.06);border-color:rgba(245,158,11,0.2);' : ''}">
+        <div class="alert-icon">${a.severity === 'critical' ? '🚨' : '⚠️'}</div>
+        <div>
+          <div class="alert-title">${a.title}</div>
+          <div class="alert-detail">${a.detail}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  // Low stock preview
+  const lowStock = document.getElementById('dash-low-stock');
+  if (lowItems.length === 0) {
+    lowStock.innerHTML = '<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-text">All items above reorder level.</div></div>';
+  } else {
+    lowStock.innerHTML = lowItems.slice(0, 5).map(item => {
+      const pct = Math.min(100, Math.round((item.quantity / (item.reorder_level || 10)) * 100));
+      const barColor = item.quantity === 0 ? 'var(--red)' : item.quantity < 5 ? 'var(--red)' : 'var(--amber)';
+      return `<div style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+          <span style="font-size:12px;color:#bbb;">${item.name}</span>
+          <span style="font-size:12px;font-weight:700;color:${barColor};">${item.quantity} ${item.unit||'units'}</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${barColor};"></div></div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ── ALERTS PAGE ────────────────────────────────────────────
+async function loadAlerts() {
+  if (!currentInstitution) return;
+  document.getElementById('alerts-list').innerHTML = '<div class="empty-state"><div class="loader"></div></div>';
+
+  const { data: stockData } = await db.from('stock_items')
+    .select('*').eq('institution_id', currentInstitution.id);
+
+  const alerts = runStockAlerts(stockData || []);
+  const badge = document.getElementById('alert-badge');
+  const countBadge = document.getElementById('alerts-count-badge');
+
+  if (alerts.length === 0) {
+    countBadge.textContent = '0 ACTIVE';
+    badge.style.display = 'none';
+    document.getElementById('alerts-list').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">✅</div>
+        <div class="empty-text">No active alerts. All stock levels are healthy.</div>
+      </div>`;
+    return;
+  }
+
+  badge.style.display = 'inline-flex';
+  badge.textContent = alerts.length;
+  countBadge.textContent = alerts.length + ' ACTIVE';
+
+  document.getElementById('alerts-list').innerHTML = alerts.map(a => `
+    <div class="alert-item" style="${a.severity === 'high' ? 'background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);' : ''}">
+      <div class="alert-icon" style="font-size:22px;">${a.severity === 'critical' ? '🚨' : '⚠️'}</div>
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <div class="alert-title">${a.title}</div>
+          <div class="badge ${a.severity === 'critical' ? 'b-red' : 'b-amber'}">${a.severity.toUpperCase()}</div>
+        </div>
+        <div class="alert-detail">${a.detail}</div>
+        <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;">
+          <button class="btn btn-sm" style="background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.2);color:var(--il);" onclick="goPage('stock')">→ View Stock</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ── STOCK ──────────────────────────────────────────────────
+let stockFormVisible = false;
+function toggleStockForm() {
+  stockFormVisible = !stockFormVisible;
+  document.getElementById('stock-form-card').style.display = stockFormVisible ? 'block' : 'none';
+}
+
+async function saveStockItem() {
+  const name = document.getElementById('si-name').value.trim();
+  const qty = parseFloat(document.getElementById('si-qty').value) || 0;
+  if (!name) { toast('Item name is required', 'err'); return; }
+
+  const btn = document.getElementById('save-stock-btn');
+  btn.disabled = true; btn.innerHTML = '<span class="loader"></span> Saving...';
+
+  const { error } = await db.from('stock_items').insert({
+    institution_id: currentInstitution.id,
+    name,
+    category: document.getElementById('si-cat').value,
+    department: document.getElementById('si-dept').value.trim() || null,
+    quantity: qty,
+    unit: document.getElementById('si-unit').value.trim() || null,
+    unit_cost: parseFloat(document.getElementById('si-cost').value) || null,
+    supplier: document.getElementById('si-supplier').value.trim() || null,
+    reorder_level: parseInt(document.getElementById('si-reorder').value) || 10,
+    added_by: currentUser.id
+  });
+
+  btn.disabled = false; btn.innerHTML = '💾 Save Item';
+
+  if (error) { toast('Failed to save: ' + error.message, 'err'); return; }
+
+  // Auto-generate alert if needed
+  if (qty < 10) toast(`⚠️ Item saved with low stock warning — qty ${qty} is below reorder level`, 'warn');
+  else toast('Stock item saved!');
+
+  // Clear form
+  ['si-name','si-dept','si-unit','si-cost','si-supplier'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('si-qty').value = '';
+  document.getElementById('si-reorder').value = '10';
+
+  toggleStockForm();
+  loadStock();
+  loadDashboard();
+}
+
+async function loadStock() {
+  if (!currentInstitution) return;
+  document.getElementById('stock-list').innerHTML = '<div class="empty-state"><div class="loader"></div></div>';
+
+  const { data, error } = await db.from('stock_items')
+    .select('*')
+    .eq('institution_id', currentInstitution.id)
+    .order('created_at', { ascending: false });
+
+  const items = data || [];
+  document.getElementById('stock-total-count').textContent = items.length;
+
+  if (items.length === 0) {
+    document.getElementById('stock-list').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📦</div>
+        <div class="empty-text">No stock items yet. Click "+ Add Item" to get started.</div>
+      </div>`;
+    return;
+  }
+
+  const rows = items.map(item => {
+    const isLow = item.quantity < (item.reorder_level || 10);
+    const isOut = item.quantity === 0;
+    const isCritical = item.quantity < 5 && item.quantity > 0;
+    let statusBadge = '<div class="badge b-green">Normal</div>';
+    if (isOut) statusBadge = '<div class="badge b-red">Out of Stock</div>';
+    else if (isCritical) statusBadge = '<div class="badge b-red">Critical</div>';
+    else if (isLow) statusBadge = '<div class="badge b-amber">Low Stock</div>';
+
+    return `<tr>
+      <td><strong style="color:#fff;">${item.name}</strong></td>
+      <td style="text-transform:capitalize;">${item.category || '—'}</td>
+      <td>${item.department || '—'}</td>
+      <td style="color:${isLow ? (isOut ? 'var(--red)' : 'var(--amber)') : '#fff'};font-weight:700;">${item.quantity} ${item.unit || 'units'}</td>
+      <td>${item.reorder_level || 10}</td>
+      <td>${item.supplier || '—'}</td>
+      <td>${item.unit_cost ? 'K' + Number(item.unit_cost).toLocaleString() : '—'}</td>
+      <td>${statusBadge}</td>
+      <td>
+        <button class="btn btn-sm btn-danger" onclick="deleteStock('${item.id}')">Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('stock-list').innerHTML = `
+    <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Item</th><th>Category</th><th>Department</th><th>Quantity</th><th>Reorder At</th><th>Supplier</th><th>Unit Cost</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </div>`;
+}
+
+async function deleteStock(id) {
+  if (!confirm('Delete this stock item?')) return;
+  const { error } = await db.from('stock_items').delete().eq('id', id).eq('institution_id', currentInstitution.id);
+  if (error) { toast('Delete failed: ' + error.message, 'err'); return; }
+  toast('Item deleted');
+  loadStock();
+  loadDashboard();
+}
+
+// ── PROCUREMENT ────────────────────────────────────────────
+let procFormVisible = false;
+function toggleProcForm() {
+  procFormVisible = !procFormVisible;
+  document.getElementById('proc-form-card').style.display = procFormVisible ? 'block' : 'none';
+}
+
+async function saveProcRecord() {
+  const supplier = document.getElementById('p-supplier').value.trim();
+  const product = document.getElementById('p-product').value.trim();
+  const qty = parseFloat(document.getElementById('p-qty').value) || 0;
+  const price = parseFloat(document.getElementById('p-price').value) || 0;
+  if (!supplier || !product) { toast('Supplier and product required', 'err'); return; }
+
+  const btn = document.getElementById('save-proc-btn');
+  btn.disabled = true; btn.innerHTML = '<span class="loader"></span> Saving...';
+
+  const total = qty * price;
+  const { error } = await db.from('procurement_records').insert({
+    institution_id: currentInstitution.id,
+    supplier_name: supplier,
+    product_name: product,
+    quantity: qty,
+    unit_price: price,
+    total_amount: total,
+    department: document.getElementById('p-dept').value.trim() || null,
+    invoice_number: document.getElementById('p-invoice').value.trim() || null,
+    recorded_by: currentUser.id
+  });
+
+  btn.disabled = false; btn.innerHTML = '💾 Save Record';
+  if (error) { toast('Failed: ' + error.message, 'err'); return; }
+  toast('Procurement record saved!');
+  ['p-supplier','p-product','p-qty','p-price','p-dept','p-invoice'].forEach(id => document.getElementById(id).value = '');
+  toggleProcForm();
+  loadProcurement();
+}
+
+async function loadProcurement() {
+  if (!currentInstitution) return;
+  document.getElementById('proc-list').innerHTML = '<div class="empty-state"><div class="loader"></div></div>';
+
+  const { data } = await db.from('procurement_records')
+    .select('*').eq('institution_id', currentInstitution.id)
+    .order('created_at', { ascending: false });
+
+  const records = data || [];
+  if (records.length === 0) {
+    document.getElementById('proc-list').innerHTML = '<div class="empty-state"><div class="empty-icon">💰</div><div class="empty-text">No procurement records yet.</div></div>';
+    return;
+  }
+
+  const rows = records.map(r => `<tr>
+    <td><strong style="color:#fff;">${r.supplier_name}</strong></td>
+    <td>${r.product_name}</td>
+    <td>${r.quantity}</td>
+    <td>${r.unit_price ? 'K' + Number(r.unit_price).toFixed(2) : '—'}</td>
+    <td style="color:var(--gl);font-weight:700;">${r.total_amount ? 'K' + Number(r.total_amount).toLocaleString() : '—'}</td>
+    <td>${r.department || '—'}</td>
+    <td>${r.invoice_number || '—'}</td>
+    <td style="color:var(--muted);">${new Date(r.created_at).toLocaleDateString('en-ZM')}</td>
+  </tr>`).join('');
+
+  document.getElementById('proc-list').innerHTML = `
+    <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Supplier</th><th>Product</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Dept</th><th>Invoice</th><th>Date</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </div>`;
+}
+
+// ── REPORTS ────────────────────────────────────────────────
+async function loadReports() {
+  if (!currentInstitution) return;
+  document.getElementById('reports-content').innerHTML = '<div class="empty-state"><div class="loader"></div></div>';
+
+  const [stockRes, procRes] = await Promise.all([
+    db.from('stock_items').select('*').eq('institution_id', currentInstitution.id),
+    db.from('procurement_records').select('*').eq('institution_id', currentInstitution.id)
+  ]);
+
+  const stock = stockRes.data || [];
+  const proc = procRes.data || [];
+  const alerts = runStockAlerts(stock);
+  const totalStockValue = stock.reduce((s, i) => s + (i.quantity * (i.unit_cost || 0)), 0);
+  const totalProcValue = proc.reduce((s, r) => s + (r.total_amount || 0), 0);
+
+  document.getElementById('reports-content').innerHTML = `
+    <div class="stats-grid" style="margin-bottom:16px;">
+      <div class="stat-card" style="--stat-color:var(--il);">
+        <div class="stat-value" style="color:var(--il);">${stock.length}</div>
+        <div class="stat-label">Stock Items</div>
+      </div>
+      <div class="stat-card" style="--stat-color:var(--red);">
+        <div class="stat-value" style="color:var(--red);">${alerts.length}</div>
+        <div class="stat-label">Active Alerts</div>
+      </div>
+      <div class="stat-card" style="--stat-color:var(--amber);">
+        <div class="stat-value" style="color:var(--amber);">${stock.filter(s=>s.quantity<(s.reorder_level||10)).length}</div>
+        <div class="stat-label">Low Stock Items</div>
+      </div>
+      <div class="stat-card" style="--stat-color:var(--green);">
+        <div class="stat-value" style="color:var(--green);">${proc.length}</div>
+        <div class="stat-label">Procurement Records</div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📦 Stock Summary</div>
+        <div style="font-size:13px;color:#ccc;line-height:2.4;">
+          <div>Total items tracked: <strong style="color:#fff;">${stock.length}</strong></div>
+          <div>Items below reorder: <strong style="color:var(--amber);">${stock.filter(s=>s.quantity<(s.reorder_level||10)).length}</strong></div>
+          <div>Out of stock: <strong style="color:var(--red);">${stock.filter(s=>s.quantity===0).length}</strong></div>
+          <div>Total stock value: <strong style="color:var(--gl);">K${totalStockValue.toLocaleString()}</strong></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">💰 Procurement Summary</div>
+        <div style="font-size:13px;color:#ccc;line-height:2.4;">
+          <div>Total records: <strong style="color:#fff;">${proc.length}</strong></div>
+          <div>Total value: <strong style="color:var(--gl);">K${totalProcValue.toLocaleString()}</strong></div>
+          <div>Institution: <strong style="color:#fff;">${currentInstitution.name}</strong></div>
+          <div>Sector: <strong style="color:#fff;">${currentInstitution.sector}</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">🚨 Active Alerts Report</div>
+      <div class="card-sub">Generated by rule engine — ${new Date().toLocaleDateString('en-ZM')}</div>
+      ${alerts.length === 0
+        ? '<div class="empty-state" style="padding:24px;"><div class="empty-icon">✅</div><div class="empty-text">No alerts. All stock healthy.</div></div>'
+        : `<div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Alert</th><th>Item</th><th>Quantity</th><th>Severity</th></tr></thead>
+          <tbody>${alerts.map(a=>`<tr>
+            <td>${a.title}</td>
+            <td><strong style="color:#fff;">${a.item.name}</strong></td>
+            <td style="color:${a.item.quantity===0?'var(--red)':'var(--amber)'};">${a.item.quantity} ${a.item.unit||'units'}</td>
+            <td><div class="badge ${a.severity==='critical'?'b-red':'b-amber'}">${a.severity.toUpperCase()}</div></td>
+          </tr>`).join('')}
+          </tbody></table></div>`
+      }
+    </div>`;
+}
+
+// ── INIT ───────────────────────────────────────────────────
+async function init() {
+  const { data: { session } } = await db.auth.getSession();
+  if (session?.user) {
+    currentUser = session.user;
+    await loadUserInstitution();
+    showApp();
+  }
+}
+
+init();
+</script>
+
+<!--
+════════════════════════════════════════════════════════════
+  SETUP GUIDE — READ THIS BEFORE DEPLOYING
+════════════════════════════════════════════════════════════
+
+STEP 1 — CREATE SUPABASE PROJECT
+  Go to: https://supabase.com
+  Sign up free → New Project
+  Name it: tlop-sentinel
+  Choose region: closest to Zambia (EU West)
+  Save your database password
+
+STEP 2 — GET YOUR API KEYS
+  In your Supabase project → Settings → API
+  Copy:
+    Project URL  → replace SUPABASE_URL above
+    anon public  → replace SUPABASE_ANON_KEY above
+
+STEP 3 — RUN DATABASE SCHEMA
+  In Supabase → SQL Editor → paste this:
+
+---SQL START---
+
+-- Enable UUID
+create extension if not exists "uuid-ossp";
+
+-- INSTITUTIONS
+create table institutions (
+  id uuid primary key default uuid_generate_v4(),
+  name text not null,
+  sector text not null default 'other',
+  created_by uuid,
+  created_at timestamptz default now()
+);
+
+-- USER PROFILES
+create table user_profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  institution_id uuid references institutions(id) on delete cascade,
+  full_name text,
+  email text,
+  role text default 'admin',
+  created_at timestamptz default now()
+);
+
+-- STOCK ITEMS
+create table stock_items (
+  id uuid primary key default uuid_generate_v4(),
+  institution_id uuid references institutions(id) on delete cascade,
+  name text not null,
+  category text,
+  department text,
+  quantity numeric default 0,
+  unit text,
+  unit_cost numeric,
+  supplier text,
+  reorder_level integer default 10,
+  added_by uuid,
+  created_at timestamptz default now()
+);
+
+-- PROCUREMENT RECORDS
+create table procurement_records (
+  id uuid primary key default uuid_generate_v4(),
+  institution_id uuid references institutions(id) on delete cascade,
+  supplier_name text not null,
+  product_name text not null,
+  quantity numeric,
+  unit_price numeric,
+  total_amount numeric,
+  department text,
+  invoice_number text,
+  recorded_by uuid,
+  created_at timestamptz default now()
+);
+
+-- ROW LEVEL SECURITY (institution isolation)
+alter table institutions enable row level security;
+alter table user_profiles enable row level security;
+alter table stock_items enable row level security;
+alter table procurement_records enable row level security;
+
+-- USER PROFILES POLICIES
+create policy "Users see own profile"
+  on user_profiles for select
+  using (id = auth.uid());
+
+create policy "Users insert own profile"
+  on user_profiles for insert
+  with check (id = auth.uid());
+
+-- INSTITUTIONS POLICIES
+create policy "Users see own institution"
+  on institutions for select
+  using (
+    id in (
+      select institution_id from user_profiles where id = auth.uid()
+    )
+  );
+
+create policy "Creator can insert institution"
+  on institutions for insert
+  with check (true);
+
+-- STOCK ITEMS POLICIES (institution isolation)
+create policy "Institution stock access"
+  on stock_items for all
+  using (
+    institution_id in (
+      select institution_id from user_profiles where id = auth.uid()
+    )
+  );
+
+-- PROCUREMENT POLICIES (institution isolation)
+create policy "Institution procurement access"
+  on procurement_records for all
+  using (
+    institution_id in (
+      select institution_id from user_profiles where id = auth.uid()
+    )
+  );
+
+---SQL END---
+
+STEP 4 — CREATE DEMO ACCOUNT
+  In Supabase → Authentication → Users → Add User
+  Email: admin@sentinel.zm
+  Password: sentinel2026
+  Then in SQL Editor run:
+
+  -- First get the user ID from Authentication → Users
+  -- Replace YOUR_USER_ID with the actual UUID
+
+  insert into institutions (name, sector, created_by)
+  values ('Demo Hospital', 'hospital', 'YOUR_USER_ID')
+  returning id;
+
+  -- Then insert the profile (replace both IDs)
+  insert into user_profiles (id, institution_id, full_name, email, role)
+  values ('YOUR_USER_ID', 'INSTITUTION_ID', 'Demo Admin', 'admin@sentinel.zm', 'admin');
+
+STEP 5 — ADD YOUR KEYS TO HTML
+  Find these two lines at the top of the JavaScript:
+  const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+  const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+  Replace with your actual values from Step 2.
+
+STEP 6 — DEPLOY TO GITHUB PAGES
+  1. Create new GitHub repo: sentinel-app (public)
+  2. Upload this file as index.html
+  3. Settings → Pages → main branch → Save
+  4. Wait 2 minutes
+  5. Your live URL: martinmut
