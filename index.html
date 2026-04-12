@@ -5,348 +5,369 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>T.LOP Sentinel — Institutional Intelligence</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* ── REPLACE THESE TWO VALUES BEFORE DEPLOYING ── */
-/* See setup guide below */
-
-:root{
-  --bg:#020406;--card:#06090E;--card2:#080C13;
-  --border:rgba(255,255,255,0.07);--border2:rgba(99,102,241,0.22);
-  --indigo:#6366F1;--il:#818CF8;--id:#4338CA;
-  --gold:#C9A84C;--gl:#E8C96A;
-  --red:#EF4444;--green:#22C55E;--amber:#F59E0B;
-  --text:#E2DDD4;--muted:rgba(255,255,255,0.4);
-}
+:root{--bg:#020406;--card:#06090E;--card2:#080C13;--border:rgba(255,255,255,0.07);--border2:rgba(99,102,241,0.22);--indigo:#6366F1;--il:#818CF8;--id:#4338CA;--gold:#C9A84C;--gl:#E8C96A;--red:#EF4444;--green:#22C55E;--amber:#F59E0B;--cyan:#06B6D4;--purple:#A855F7;--text:#E2DDD4;--muted:rgba(255,255,255,0.4);}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-html{font-size:14px;-webkit-text-size-adjust:100%;}
+html{font-size:14px;}
 body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;line-height:1.6;overflow-x:hidden;min-height:100vh;}
-body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:radial-gradient(ellipse 65% 50% at -5% -5%,rgba(99,102,241,0.13) 0%,transparent 50%),
-             radial-gradient(ellipse 45% 45% at 105% 105%,rgba(6,182,212,0.07) 0%,transparent 50%);}
-body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
-  background-image:linear-gradient(rgba(99,102,241,0.04) 1px,transparent 1px),
-                   linear-gradient(90deg,rgba(99,102,241,0.04) 1px,transparent 1px);
-  background-size:40px 40px;}
-
-/* ── SCREENS ── */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 65% 50% at -5% -5%,rgba(99,102,241,0.12) 0%,transparent 50%),radial-gradient(ellipse 50% 50% at 105% 105%,rgba(201,168,76,0.07) 0%,transparent 50%);}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(99,102,241,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(99,102,241,0.04) 1px,transparent 1px);background-size:40px 40px;}
 .screen{display:none;position:relative;z-index:1;}
 .screen.active{display:flex;}
-
-/* ── LOGIN SCREEN ── */
+/* LOGIN */
 #login-screen{min-height:100vh;align-items:center;justify-content:center;padding:20px;}
-.login-box{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:40px 36px;width:100%;max-width:400px;}
-.login-logo{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:20px;}
-.logo-icon{width:52px;height:52px;border-radius:15px;background:linear-gradient(135deg,var(--id),var(--indigo));display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 0 28px rgba(99,102,241,0.5);}
-.logo-text-main{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:#fff;}
-.logo-text-sub{font-size:9px;color:rgba(201,168,76,0.7);letter-spacing:2px;margin-top:1px;}
-.login-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:#fff;text-align:center;margin-bottom:4px;}
-.login-sub{font-size:12px;color:var(--muted);text-align:center;margin-bottom:24px;}
-.field-label{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;display:block;margin-bottom:5px;}
-.field-input{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:#fff;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;margin-bottom:12px;}
-.field-input:focus{border-color:rgba(99,102,241,0.4);}
-.field-input::placeholder{color:rgba(255,255,255,0.18);}
-.field-select{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:#fff;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;margin-bottom:12px;}
-.field-select option{background:var(--card);}
-.btn-main{width:100%;background:linear-gradient(135deg,var(--id),var(--indigo));border:none;border-radius:11px;padding:13px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;box-shadow:0 4px 18px rgba(99,102,241,0.4);transition:transform .2s;margin-top:4px;}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:36px 32px;width:100%;max-width:420px;}
+.logo-row{display:flex;align-items:center;justify-content:center;gap:11px;margin-bottom:18px;}
+.logo-icon{width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--id),var(--indigo));display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 24px rgba(99,102,241,0.5);}
+.auth-tabs{display:flex;background:var(--card2);border-radius:10px;padding:3px;margin-bottom:20px;gap:3px;}
+.auth-tab{flex:1;padding:7px;border-radius:8px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;text-align:center;transition:all .2s;border:none;background:none;font-family:'DM Sans',sans-serif;}
+.auth-tab.active{background:rgba(99,102,241,0.2);color:#fff;}
+.fl{display:block;font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;}
+.fi{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:10px 13px;color:#fff;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;margin-bottom:10px;}
+.fi:focus{border-color:rgba(99,102,241,0.4);}
+.fi::placeholder{color:rgba(255,255,255,0.18);}
+.fs{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:10px 13px;color:#fff;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;margin-bottom:10px;}
+.fs option{background:var(--card);}
+.btn-main{width:100%;background:linear-gradient(135deg,var(--id),var(--indigo));border:none;border-radius:10px;padding:12px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;box-shadow:0 4px 16px rgba(99,102,241,0.4);transition:transform .2s;margin-top:3px;}
 .btn-main:hover{transform:translateY(-1px);}
 .btn-main:disabled{opacity:.6;cursor:default;transform:none;}
-.login-error{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:9px;padding:10px 13px;font-size:12px;color:#f87171;margin-bottom:12px;display:none;}
-.login-demo{background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:10px;padding:12px;margin-top:14px;font-size:12px;text-align:center;color:var(--muted);}
+.auth-error{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:9px 12px;font-size:11px;color:#f87171;margin-bottom:10px;display:none;}
+.auth-success{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.25);border-radius:8px;padding:9px 12px;font-size:11px;color:#4ade80;margin-bottom:10px;display:none;}
+.forgot-link{font-size:11px;color:var(--il);cursor:pointer;text-align:right;display:block;margin-top:-6px;margin-bottom:10px;}
+.forgot-link:hover{text-decoration:underline;}
+.login-demo{background:rgba(99,102,241,0.07);border:1px solid rgba(99,102,241,0.2);border-radius:9px;padding:10px;margin-top:12px;font-size:11px;text-align:center;color:var(--muted);line-height:1.8;}
 .login-demo strong{color:var(--il);}
-.login-tabs{display:flex;background:var(--card2);border-radius:10px;padding:4px;margin-bottom:22px;gap:4px;}
-.login-tab{flex:1;padding:8px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;text-align:center;transition:all .2s;border:none;background:none;font-family:'DM Sans',sans-serif;}
-.login-tab.active{background:rgba(99,102,241,0.2);color:#fff;}
-
-/* ── APP LAYOUT ── */
+/* SUSPENDED */
+#suspended-screen{min-height:100vh;align-items:center;justify-content:center;padding:20px;}
+.suspended-box{background:var(--card);border:1px solid rgba(239,68,68,0.3);border-radius:22px;padding:40px;width:100%;max-width:360px;text-align:center;}
+/* APP */
 #app-screen{flex-direction:column;min-height:100vh;}
-.topbar{height:58px;background:rgba(2,4,6,0.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:200;flex-shrink:0;}
-.tb-left{display:flex;align-items:center;gap:12px;}
-.hamburger{display:none;background:none;border:none;color:var(--text);font-size:20px;cursor:pointer;padding:4px;}
-.tb-brand{display:flex;align-items:center;gap:9px;text-decoration:none;}
-.tb-icon{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--id),var(--indigo));display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 14px rgba(99,102,241,0.5);flex-shrink:0;}
-.tb-name{font-size:13px;font-weight:800;color:#fff;}
-.tb-tag{font-size:9px;color:rgba(201,168,76,0.7);letter-spacing:1.5px;}
-.tb-sep{width:1px;height:26px;background:var(--border);}
-.tb-inst-name{font-size:12px;font-weight:600;color:var(--il);}
-.tb-inst-role{font-size:10px;color:var(--muted);}
-.tb-right{display:flex;align-items:center;gap:8px;}
-.tb-pulse{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 7px var(--red);animation:pulse 1.5s ease-in-out infinite;flex-shrink:0;}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-.tb-btn{background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:8px;padding:5px 11px;color:var(--text);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;display:inline-flex;align-items:center;gap:4px;}
+.topbar{height:56px;background:rgba(2,4,6,0.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:200;flex-shrink:0;}
+.tb-left{display:flex;align-items:center;gap:11px;}
+.hamburger{display:none;background:none;border:none;color:var(--text);font-size:20px;cursor:pointer;}
+.tb-brand{display:flex;align-items:center;gap:9px;}
+.tb-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--id),var(--indigo));display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 0 12px rgba(99,102,241,0.5);}
+.tb-name{font-size:12px;font-weight:800;color:#fff;}
+.tb-tag{font-size:8px;color:rgba(201,168,76,0.7);letter-spacing:1.5px;}
+.tb-sep{width:1px;height:24px;background:var(--border);}
+.tb-ctx{font-size:11px;font-weight:600;color:var(--il);}
+.tb-ctx-sub{font-size:9px;color:var(--muted);}
+.tb-right{display:flex;align-items:center;gap:7px;}
+.tb-rb{border-radius:20px;padding:3px 10px;font-size:10px;font-weight:700;}
+.rb-super{background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.25);color:var(--gl);}
+.rb-admin{background:rgba(99,102,241,0.12);border:1px solid rgba(99,102,241,0.25);color:var(--il);}
+.rb-staff{background:rgba(6,182,212,0.12);border:1px solid rgba(6,182,212,0.25);color:#67e8f9;}
+.tb-btn{background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:7px;padding:4px 10px;color:var(--text);font-size:11px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;}
 .tb-btn:hover{background:rgba(255,255,255,0.09);}
-
-/* ── BODY ── */
-.app-body{display:flex;flex:1;overflow:hidden;}
-
-/* ── SIDEBAR ── */
-.sidebar{width:224px;flex-shrink:0;background:rgba(3,5,8,0.7);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:58px;height:calc(100vh - 58px);overflow-y:auto;transition:transform .3s ease;}
+.body-wrap{display:flex;flex:1;overflow:hidden;}
+/* SIDEBAR */
+.sidebar{width:220px;flex-shrink:0;background:rgba(3,5,8,0.7);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;transition:transform .3s ease;}
 .sidebar::-webkit-scrollbar{width:2px;}
 .sidebar::-webkit-scrollbar-thumb{background:rgba(99,102,241,0.2);}
-.sb-section{padding:14px 10px 6px;}
-.sb-label{font-size:9px;font-weight:700;letter-spacing:2.5px;color:var(--muted);padding:0 8px;margin-bottom:6px;text-transform:uppercase;}
-.nav-btn{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;cursor:pointer;transition:all .2s;border:1px solid transparent;margin-bottom:1px;font-family:'DM Sans',sans-serif;background:none;width:100%;text-align:left;}
-.nav-btn:hover{background:rgba(99,102,241,0.07);border-color:var(--border2);}
-.nav-btn.active{background:rgba(99,102,241,0.13);border-color:rgba(99,102,241,0.32);}
-.nav-icon{font-size:15px;width:18px;text-align:center;flex-shrink:0;}
-.nav-label{font-size:12px;font-weight:500;color:var(--muted);line-height:1;flex:1;}
-.nav-btn.active .nav-label{color:#fff;font-weight:600;}
-.nav-badge{border-radius:8px;padding:1px 7px;font-size:9px;font-weight:700;}
-.nb-red{background:rgba(239,68,68,0.18);color:#f87171;border:1px solid rgba(239,68,68,0.3);}
-.sb-footer{margin-top:auto;padding:14px 12px;}
-.sb-plan{background:linear-gradient(135deg,rgba(99,102,241,0.08),rgba(6,182,212,0.06));border:1px solid rgba(99,102,241,0.18);border-radius:11px;padding:13px;}
-.sb-plan-name{font-size:11px;font-weight:700;color:var(--il);margin-bottom:2px;}
-.sb-plan-inst{font-size:12px;font-weight:700;color:#fff;margin-bottom:3px;}
+.sb-sec{padding:12px 9px 5px;}
+.sb-lbl{font-size:8px;font-weight:700;letter-spacing:2.5px;color:var(--muted);padding:0 8px;margin-bottom:5px;text-transform:uppercase;}
+.nb{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:8px;cursor:pointer;transition:all .2s;border:1px solid transparent;margin-bottom:1px;font-family:'DM Sans',sans-serif;background:none;width:100%;text-align:left;}
+.nb:hover{background:rgba(99,102,241,0.07);border-color:var(--border2);}
+.nb.active{background:rgba(99,102,241,0.13);border-color:rgba(99,102,241,0.32);}
+.nb-i{font-size:14px;width:17px;text-align:center;flex-shrink:0;}
+.nb-n{font-size:11px;font-weight:500;color:var(--muted);flex:1;}
+.nb.active .nb-n{color:#fff;font-weight:600;}
+.nb-b{border-radius:8px;padding:1px 6px;font-size:9px;font-weight:700;}
+.nb-red{background:rgba(239,68,68,0.18);color:#f87171;}
+.nb-gold{background:rgba(201,168,76,0.18);color:var(--gl);}
+.nb-green{background:rgba(34,197,94,0.18);color:#4ade80;}
+.sb-footer{margin-top:auto;padding:12px;}
+.sb-plan{border-radius:10px;padding:12px;}
+.sb-super{background:linear-gradient(135deg,rgba(201,168,76,0.1),rgba(99,102,241,0.08));border:1px solid rgba(201,168,76,0.2);}
+.sb-inst{background:linear-gradient(135deg,rgba(99,102,241,0.08),rgba(6,182,212,0.05));border:1px solid rgba(99,102,241,0.18);}
+.sb-staff-plan{background:linear-gradient(135deg,rgba(6,182,212,0.08),rgba(99,102,241,0.05));border:1px solid rgba(6,182,212,0.18);}
+.sb-plan-role{font-size:9px;font-weight:700;letter-spacing:1px;margin-bottom:2px;}
+.sb-plan-name{font-size:12px;font-weight:700;color:#fff;margin-bottom:2px;}
 .sb-plan-detail{font-size:10px;color:var(--muted);}
-.sb-plan-status{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--green);margin-top:6px;}
-.status-dot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);}
-
-/* ── CONTENT ── */
-.content{flex:1;overflow-y:auto;padding:22px;}
+.sb-status{font-size:10px;font-weight:700;color:var(--green);margin-top:5px;display:flex;align-items:center;gap:4px;}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);}
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:20px;}
 .content::-webkit-scrollbar{width:4px;}
 .content::-webkit-scrollbar-thumb{background:rgba(99,102,241,0.2);border-radius:4px;}
-
-/* ── PAGES ── */
 .page{display:none;}
 .page.active{display:block;}
-.page-header{margin-bottom:20px;}
-.page-header-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px;}
-.page-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:#fff;display:flex;align-items:center;gap:8px;}
-.page-sub{font-size:12px;color:var(--muted);}
-
-/* ── STAT CARDS ── */
-.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:11px;margin-bottom:20px;}
-.stat-card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:15px;position:relative;overflow:hidden;}
-.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--stat-color,var(--indigo));}
-.stat-value{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;line-height:1;margin-bottom:4px;}
-.stat-label{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
-.stat-note{font-size:11px;font-weight:600;margin-top:4px;}
-
-/* ── CARDS ── */
-.card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:18px;margin-bottom:14px;}
-.card-title{font-size:13px;font-weight:700;color:#fff;margin-bottom:3px;display:flex;align-items:center;gap:6px;}
-.card-sub{font-size:11px;color:var(--muted);margin-bottom:14px;}
-.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
-
-/* ── BADGES ── */
-.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;}
+.ph{margin-bottom:18px;}
+.ph-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:3px;}
+.ph-title{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;color:#fff;display:flex;align-items:center;gap:7px;}
+.ph-sub{font-size:11px;color:var(--muted);}
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px;}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px;position:relative;overflow:hidden;}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--sc,var(--indigo));}
+.sc-v{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;line-height:1;margin-bottom:3px;}
+.sc-l{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.sc-n{font-size:11px;font-weight:600;margin-top:3px;}
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;}
+.card-title{font-size:13px;font-weight:700;color:#fff;margin-bottom:3px;display:flex;align-items:center;gap:5px;}
+.card-sub{font-size:11px;color:var(--muted);margin-bottom:12px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;}
 .b-red{background:rgba(239,68,68,0.12);color:#f87171;border:1px solid rgba(239,68,68,0.25);}
 .b-green{background:rgba(34,197,94,0.12);color:#4ade80;border:1px solid rgba(34,197,94,0.25);}
 .b-amber{background:rgba(245,158,11,0.12);color:#fbbf24;border:1px solid rgba(245,158,11,0.25);}
 .b-indigo{background:rgba(99,102,241,0.12);color:#a5b4fc;border:1px solid rgba(99,102,241,0.25);}
+.b-gold{background:rgba(201,168,76,0.12);color:var(--gl);border:1px solid rgba(201,168,76,0.25);}
+.b-cyan{background:rgba(6,182,212,0.12);color:#67e8f9;border:1px solid rgba(6,182,212,0.25);}
+.b-purple{background:rgba(168,85,247,0.12);color:#d8b4fe;border:1px solid rgba(168,85,247,0.25);}
 .b-muted{background:rgba(255,255,255,0.05);color:var(--muted);border:1px solid var(--border);}
-
-/* ── BUTTONS ── */
-.btn{padding:8px 16px;border-radius:9px;font-weight:600;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:5px;}
-.btn-primary{background:linear-gradient(135deg,var(--id),var(--indigo));color:#fff;box-shadow:0 3px 12px rgba(99,102,241,0.35);}
+/* BUTTONS */
+.btn{padding:7px 14px;border-radius:8px;font-weight:600;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:4px;}
+.btn-primary{background:linear-gradient(135deg,var(--id),var(--indigo));color:#fff;}
 .btn-primary:hover{transform:translateY(-1px);}
 .btn-primary:disabled{opacity:.6;cursor:default;transform:none;}
-.btn-sm{padding:5px 12px;font-size:11px;border-radius:7px;}
+.btn-gold{background:linear-gradient(135deg,#8B6914,var(--gold));color:#000;font-weight:700;}
+.btn-sm{padding:4px 10px;font-size:11px;border-radius:6px;}
 .btn-outline{background:transparent;border:1px solid var(--border2);color:var(--il);}
 .btn-danger{background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.25);color:#f87171;}
-
-/* ── TABLE ── */
-.table-wrap{overflow-x:auto;}
-.data-table{width:100%;border-collapse:collapse;font-size:12px;}
-.data-table th{background:var(--card2);color:var(--muted);font-size:9px;letter-spacing:1.5px;font-weight:700;padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);text-transform:uppercase;white-space:nowrap;}
-.data-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.03);color:#bbb;vertical-align:middle;}
-.data-table tr:last-child td{border-bottom:none;}
-.data-table tr:hover td{background:rgba(99,102,241,0.03);}
-
-/* ── ALERT ITEM ── */
-.alert-item{display:flex;align-items:flex-start;gap:12px;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);border-radius:12px;padding:13px 15px;margin-bottom:9px;}
-.alert-icon{font-size:18px;flex-shrink:0;margin-top:1px;}
-.alert-title{font-size:13px;font-weight:700;color:#fff;margin-bottom:2px;}
-.alert-detail{font-size:12px;color:var(--muted);line-height:1.5;}
-
-/* ── EMPTY STATE ── */
-.empty-state{text-align:center;padding:48px 20px;color:var(--muted);}
-.empty-icon{font-size:40px;margin-bottom:12px;}
-.empty-text{font-size:13px;}
-
-/* ── FORM ROW ── */
-.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px;}
-.form-group{display:flex;flex-direction:column;gap:4px;}
-.form-label{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
-.form-input{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:9px 11px;color:#fff;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;width:100%;}
-.form-input:focus{border-color:rgba(99,102,241,0.35);}
-.form-input::placeholder{color:rgba(255,255,255,0.16);}
-.form-select{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:9px 11px;color:#fff;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;width:100%;}
-.form-select option{background:var(--card);}
-.form-textarea{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:9px 11px;color:#fff;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;width:100%;resize:none;line-height:1.5;}
-.form-textarea:focus{border-color:rgba(99,102,241,0.35);}
-.form-textarea::placeholder{color:rgba(255,255,255,0.16);}
-
-/* ── TOAST ── */
-.toast{position:fixed;top:70px;right:20px;z-index:500;background:var(--card);border:1px solid rgba(99,102,241,0.3);border-radius:11px;padding:11px 16px;font-size:12px;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,0.5);display:flex;align-items:center;gap:9px;max-width:270px;transform:translateX(130%);transition:transform .3s ease;}
-.toast.show{transform:translateX(0);}
-
-/* ── LOADING ── */
-.loader{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;}
+.btn-success{background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.25);color:#4ade80;}
+.btn-cyan{background:rgba(6,182,212,0.12);border:1px solid rgba(6,182,212,0.25);color:#67e8f9;}
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.tbl th{background:var(--card2);color:var(--muted);font-size:9px;letter-spacing:1.5px;font-weight:700;padding:8px 11px;text-align:left;border-bottom:1px solid var(--border);text-transform:uppercase;white-space:nowrap;}
+.tbl td{padding:9px 11px;border-bottom:1px solid rgba(255,255,255,0.03);color:#bbb;vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:rgba(99,102,241,0.03);}
+/* FORMS */
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-bottom:12px;}
+.fg{display:flex;flex-direction:column;gap:3px;}
+.fgl{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.fgi{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:8px 11px;color:#fff;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;width:100%;}
+.fgi:focus{border-color:rgba(99,102,241,0.35);}
+.fgi::placeholder{color:rgba(255,255,255,0.15);}
+.fgs{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:8px 11px;color:#fff;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;width:100%;}
+.fgs option{background:var(--card);}
+.fgt{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:8px 11px;color:#fff;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;width:100%;resize:none;}
+/* ALERT ITEMS */
+.alert-item{display:flex;align-items:flex-start;gap:11px;border-radius:11px;padding:12px 14px;margin-bottom:8px;}
+.alert-critical{background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);}
+.alert-high{background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);}
+.alert-medium{background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.2);}
+/* EARLY WARNING */
+.ew-card{background:var(--card);border:1px solid rgba(245,158,11,0.25);border-radius:13px;overflow:hidden;margin-bottom:10px;}
+.ew-hdr{padding:12px 15px;background:rgba(245,158,11,0.05);border-bottom:1px solid rgba(245,158,11,0.15);display:flex;align-items:center;gap:10px;}
+.ew-icon{font-size:18px;flex-shrink:0;}
+.ew-title{font-size:13px;font-weight:700;color:#fff;flex:1;}
+.ew-days{font-size:11px;font-weight:700;color:var(--amber);}
+.ew-body{padding:12px 15px;}
+.ew-detail{font-size:12px;color:#ccc;line-height:1.5;margin-bottom:9px;}
+.ew-proj{display:flex;align-items:center;gap:12px;background:rgba(245,158,11,0.06);border-radius:9px;padding:10px 12px;}
+.ew-proj-lbl{font-size:11px;color:var(--muted);flex:1;}
+.ew-proj-val{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--amber);}
+/* AI EXPLAIN */
+.ai-exp{background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.2);border-radius:9px;padding:11px 13px;margin-top:9px;display:none;}
+.ai-exp.visible{display:block;}
+.ai-exp-lbl{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--il);margin-bottom:5px;text-transform:uppercase;}
+.ai-exp-body{font-size:12px;color:#ccc;line-height:1.6;}
+.btn-ai{background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.25);color:var(--il);font-size:11px;padding:3px 10px;border-radius:7px;cursor:pointer;font-family:'DM Sans',sans-serif;}
+/* MISC */
+.empty-state{text-align:center;padding:36px 20px;color:var(--muted);}
+.empty-icon{font-size:34px;margin-bottom:10px;}
+.loader{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:5px;}
 @keyframes spin{to{transform:rotate(360deg)}}
-
-/* ── PROGRESS BAR ── */
-.progress-bar{height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;margin-top:6px;}
-.progress-fill{height:100%;border-radius:3px;transition:width .5s ease;}
-
-/* ── BILLING CARD ── */
-.billing-card{background:linear-gradient(135deg,rgba(201,168,76,0.08),rgba(99,102,241,0.06));border:1px solid rgba(201,168,76,0.2);border-radius:14px;padding:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:14px;}
-.billing-left{}
-.billing-plan{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:#fff;margin-bottom:3px;}
-.billing-inst{font-size:12px;color:var(--muted);}
-.billing-right{text-align:right;}
-.billing-status{display:inline-flex;align-items:center;gap:5px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.25);border-radius:20px;padding:5px 14px;font-size:12px;font-weight:700;color:#4ade80;margin-bottom:6px;}
-.billing-price{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--gl);}
-.billing-period{font-size:11px;color:var(--muted);}
-
-/* ── RESPONSIVE ── */
+.toast{position:fixed;top:68px;right:18px;z-index:600;background:var(--card);border:1px solid rgba(99,102,241,0.3);border-radius:10px;padding:10px 14px;font-size:12px;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,0.5);display:flex;align-items:center;gap:7px;max-width:270px;transform:translateX(130%);transition:transform .3s ease;}
+.toast.show{transform:translateX(0);}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:800;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.show{display:flex;}
+.modal-box{background:var(--card);border:1px solid rgba(99,102,241,0.25);border-radius:16px;padding:26px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;}
+.modal-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;color:#fff;margin-bottom:4px;}
+.modal-sub{font-size:11px;color:var(--muted);margin-bottom:16px;}
+.inst-card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:14px 16px;margin-bottom:9px;transition:border-color .2s;}
+.inst-card:hover{border-color:var(--border2);}
+.log-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.03);}
+.log-item:last-child{border-bottom:none;}
+.log-dot{width:6px;height:6px;border-radius:50%;background:var(--indigo);flex-shrink:0;margin-top:5px;}
+.log-text{font-size:12px;color:#bbb;line-height:1.5;}
+.log-time{font-size:10px;color:var(--muted);margin-top:2px;}
+.progress{height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;margin-top:4px;}
+.pf{height:100%;border-radius:3px;}
+.billing-card{background:linear-gradient(135deg,rgba(201,168,76,0.08),rgba(99,102,241,0.06));border:1px solid rgba(201,168,76,0.2);border-radius:13px;padding:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px;}
+.notif-banner{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:10px;padding:11px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px;font-size:12px;color:#ccc;}
+.td-anim{width:5px;height:5px;border-radius:50%;background:var(--il);display:inline-block;margin:0 2px;animation:tda 1.2s ease-in-out infinite;}
+.td-anim:nth-child(2){animation-delay:.2s;}.td-anim:nth-child(3){animation-delay:.4s;}
+@keyframes tda{0%,80%,100%{transform:scale(.6);opacity:.3}40%{transform:scale(1);opacity:1}}
 @media(max-width:720px){
   .hamburger{display:flex;}
-  .sidebar{position:fixed;top:58px;left:0;bottom:0;z-index:150;transform:translateX(-100%);background:rgba(2,4,6,0.98);width:220px;}
+  .sidebar{position:fixed;top:56px;left:0;bottom:0;z-index:150;transform:translateX(-100%);background:rgba(2,4,6,0.98);}
   .sidebar.open{transform:translateX(0);}
   .content{padding:14px;}
-  .grid-2{grid-template-columns:1fr;}
+  .g2,.g3{grid-template-columns:1fr;}
   .stats-grid{grid-template-columns:repeat(2,1fr);}
-  .tb-inst-name,.tb-sep,.tb-inst-role{display:none;}
-  .billing-card{flex-direction:column;}
-  .billing-right{text-align:left;}
+  .tb-ctx,.tb-sep,.tb-ctx-sub{display:none;}
 }
 </style>
 </head>
 <body>
 
-<div class="toast" id="toast"><span id="toast-icon">✅</span><span id="toast-msg"></span></div>
+<div class="toast" id="toast"><span id="ti">✅</span><span id="tm"></span></div>
 
-<!-- ════════════════════════════════════════════════════════
-     LOGIN / REGISTER SCREEN
-═══════════════════════════════════════════════════════════ -->
+<!-- MODALS -->
+<div class="modal-overlay" id="ci-modal">
+  <div class="modal-box">
+    <div class="modal-title">🏢 Create Institution</div>
+    <div class="modal-sub">Register a new client institution into Sentinel</div>
+    <div class="fg" style="margin-bottom:9px;"><label class="fgl">Institution Name</label><input class="fgi" id="ci-name" placeholder="e.g. Lusaka Trust Hospital"/></div>
+    <div class="fg" style="margin-bottom:9px;"><label class="fgl">Sector</label><select class="fgs" id="ci-sector"><option value="hospital">Hospital / Clinic</option><option value="school">School / University</option><option value="ngo">NGO</option><option value="company">Company</option><option value="government">Government</option><option value="mining">Mining</option><option value="factory">Factory</option><option value="logistics">Logistics</option></select></div>
+    <div class="fg" style="margin-bottom:9px;"><label class="fgl">Subscription Plan</label><select class="fgs" id="ci-plan"><option value="basic">Basic — K3,000/month</option><option value="pro">Professional — K10,000/month</option><option value="enterprise">Enterprise — K30,000/month</option></select></div>
+    <div class="fg" style="margin-bottom:9px;"><label class="fgl">Province</label><select class="fgs" id="ci-province"><option>Lusaka</option><option>Copperbelt</option><option>Northern</option><option>Eastern</option><option>Southern</option><option>Western</option><option>Central</option><option>Muchinga</option><option>North-Western</option><option>Luapula</option></select></div>
+    <div class="fg" style="margin-bottom:9px;"><label class="fgl">Contact Phone</label><input class="fgi" id="ci-phone" placeholder="+260..."/></div>
+    <div class="fg" style="margin-bottom:14px;"><label class="fgl">Next Payment Date</label><input class="fgi" type="date" id="ci-date"/></div>
+    <div style="display:flex;gap:8px;"><button class="btn btn-primary" style="flex:1;" id="ci-btn" onclick="createInstitution()">Create Institution →</button><button class="btn btn-outline" onclick="closeAllModals()">Cancel</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="add-user-modal">
+  <div class="modal-box">
+    <div class="modal-title">👤 Add Staff Member</div>
+    <div class="modal-sub">Add a user to your institution</div>
+    <div class="fg" style="margin-bottom:9px;"><label class="fgl">Full Name</label><input class="fgi" id="au-name" placeholder="Full name"/></div>
+    <div class="fg" style="margin-bottom:9px;"><label class="fgl">Email</label><input class="fgi" id="au-email" type="email" placeholder="staff@institution.zm"/></div>
+    <div class="fg" style="margin-bottom:9px;"><label class="fgl">Password</label><input class="fgi" id="au-pass" type="password" placeholder="Min 6 characters"/></div>
+    <div class="fg" style="margin-bottom:14px;"><label class="fgl">Role</label><select class="fgs" id="au-role"><option value="staff">Staff — View only</option><option value="procurement_officer">Procurement Officer</option><option value="finance_manager">Finance Manager</option><option value="admin">Admin — Full access</option></select></div>
+    <div style="display:flex;gap:8px;"><button class="btn btn-primary" style="flex:1;" id="au-btn" onclick="addStaffMember()">Add Staff Member →</button><button class="btn btn-outline" onclick="closeAllModals()">Cancel</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="ai-key-modal">
+  <div class="modal-box">
+    <div class="modal-title">🤖 Enable AI Intelligence</div>
+    <div class="modal-sub">Add your Anthropic API key to unlock AI explanations for every alert</div>
+    <div style="background:rgba(99,102,241,0.07);border:1px solid rgba(99,102,241,0.2);border-radius:9px;padding:12px;margin-bottom:14px;font-size:12px;color:#ccc;line-height:1.7;"><strong style="color:#fff;">What AI adds:</strong><br/>• Human-like explanation for every alert<br/>• Root cause analysis<br/>• Recommended actions in plain language<br/>• The core system always works without AI</div>
+    <div class="fg" style="margin-bottom:14px;"><label class="fgl">Anthropic API Key</label><input class="fgi" id="ai-key-input" type="password" placeholder="sk-ant-api03-..."/></div>
+    <div style="display:flex;gap:8px;"><button class="btn btn-primary" style="flex:1;" onclick="saveAiKey()">Enable AI →</button><button class="btn btn-outline" onclick="closeAllModals()">Skip</button></div>
+  </div>
+</div>
+
+<!-- LOGIN -->
 <div class="screen active" id="login-screen">
   <div class="login-box">
-    <div class="login-logo">
+    <div class="logo-row">
       <div class="logo-icon">🛡️</div>
       <div>
-        <div class="logo-text-main">T.LOP Sentinel</div>
-        <div class="logo-text-sub">INSTITUTIONAL INTELLIGENCE</div>
+        <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:#fff;">T.LOP Sentinel</div>
+        <div style="font-size:9px;color:rgba(201,168,76,0.7);letter-spacing:2px;">INSTITUTIONAL INTELLIGENCE</div>
       </div>
     </div>
-
-    <div class="login-tabs">
-      <button class="login-tab active" id="tab-login" onclick="switchAuthTab('login')">Login</button>
-      <button class="login-tab" id="tab-register" onclick="switchAuthTab('register')">Register Institution</button>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Login</button>
+      <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Register</button>
+      <button class="auth-tab" id="tab-forgot" onclick="switchTab('forgot')">Reset</button>
     </div>
-
-    <!-- LOGIN FORM -->
+    <!-- LOGIN -->
     <div id="login-form">
-      <div class="login-error" id="login-error"></div>
-      <label class="field-label">Email</label>
-      <input class="field-input" id="l-email" type="email" placeholder="your@email.com" value="admin@sentinel.zm"/>
-      <label class="field-label">Password</label>
-      <input class="field-input" id="l-pass" type="password" placeholder="••••••••" value="sentinel2026"/>
+      <div class="auth-error" id="login-error"></div>
+      <label class="fl">Email</label><input class="fi" id="l-email" type="email" placeholder="your@email.com"/>
+      <label class="fl">Password</label><input class="fi" id="l-pass" type="password" placeholder="••••••••"/>
       <button class="btn-main" id="login-btn" onclick="doLogin()">🛡️ Enter Sentinel</button>
       <div class="login-demo">
-        Demo: <strong><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="85e4e1e8ecebc5f6e0ebf1ecebe0e9abffe8">[email&#160;protected]</a></strong> / <strong>sentinel2026</strong>
+        <strong>Super Admin:</strong> martin@tlopgroup.com / admin123<br/>
+        <strong>Clients:</strong> Register using the Register tab
       </div>
     </div>
-
-    <!-- REGISTER FORM -->
+    <!-- REGISTER -->
     <div id="register-form" style="display:none;">
-      <div class="login-error" id="reg-error"></div>
-      <label class="field-label">Institution Name</label>
-      <input class="field-input" id="r-inst" placeholder="e.g. Lusaka Trust Hospital"/>
-      <label class="field-label">Sector</label>
-      <select class="field-select" id="r-sector">
-        <option value="hospital">Hospital / Clinic</option>
-        <option value="school">School / University</option>
-        <option value="ngo">NGO</option>
-        <option value="company">Company</option>
-        <option value="government">Government Department</option>
-        <option value="mining">Mining Company</option>
-        <option value="factory">Factory</option>
-      </select>
-      <label class="field-label">Your Name</label>
-      <input class="field-input" id="r-name" placeholder="Full name"/>
-      <label class="field-label">Email</label>
-      <input class="field-input" id="r-email" type="email" placeholder="official@institution.zm"/>
-      <label class="field-label">Password (min 6 characters)</label>
-      <input class="field-input" id="r-pass" type="password" placeholder="••••••••"/>
+      <div class="auth-error" id="reg-error"></div>
+      <label class="fl">Institution Name</label><input class="fi" id="r-inst" placeholder="e.g. Lusaka Trust Hospital"/>
+      <label class="fl">Sector</label>
+      <select class="fs" id="r-sector"><option value="hospital">Hospital / Clinic</option><option value="school">School / University</option><option value="ngo">NGO</option><option value="company">Company</option><option value="government">Government</option><option value="mining">Mining</option><option value="factory">Factory</option><option value="logistics">Logistics</option></select>
+      <label class="fl">Province</label>
+      <select class="fs" id="r-province"><option>Lusaka</option><option>Copperbelt</option><option>Northern</option><option>Eastern</option><option>Southern</option><option>Western</option><option>Central</option><option>Muchinga</option><option>North-Western</option><option>Luapula</option></select>
+      <label class="fl">Your Full Name</label><input class="fi" id="r-name" placeholder="Full name"/>
+      <label class="fl">Email</label><input class="fi" id="r-email" type="email" placeholder="official@institution.zm"/>
+      <label class="fl">Password (min 6 characters)</label><input class="fi" id="r-pass" type="password" placeholder="••••••••"/>
       <button class="btn-main" id="reg-btn" onclick="doRegister()">Register Institution →</button>
+    </div>
+    <!-- FORGOT PASSWORD -->
+    <div id="forgot-form" style="display:none;">
+      <div class="auth-error" id="forgot-error"></div>
+      <div class="auth-success" id="forgot-success"></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.6;">Enter your email and we will send you a link to reset your password.</div>
+      <label class="fl">Email</label><input class="fi" id="f-email" type="email" placeholder="your@email.com"/>
+      <button class="btn-main" id="forgot-btn" onclick="doForgotPassword()">Send Reset Link →</button>
     </div>
   </div>
 </div>
 
-<!-- ════════════════════════════════════════════════════════
-     APP SCREEN
-═══════════════════════════════════════════════════════════ -->
-<div class="screen" id="app-screen">
+<!-- SUSPENDED -->
+<div class="screen" id="suspended-screen">
+  <div class="suspended-box">
+    <div style="font-size:48px;margin-bottom:16px;">🔒</div>
+    <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:#fff;margin-bottom:8px;">Account Suspended</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:20px;">Your institution has been suspended due to an overdue subscription. Please contact T.LOP Group to reactivate.</div>
+    <a href="https://wa.me/260979508886?text=Hi%20Martin%2C%20I%20need%20to%20reactivate%20my%20Sentinel%20account" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:rgba(37,211,102,0.1);border:1px solid rgba(37,211,102,0.25);border-radius:9px;padding:10px 18px;text-decoration:none;font-size:13px;font-weight:600;color:#4ade80;margin-bottom:10px;">💬 WhatsApp +260 979 508 886</a>
+    <br/><button class="btn btn-outline" style="margin-top:12px;" onclick="doLogout()">← Back to Login</button>
+  </div>
+</div>
 
-  <!-- TOPBAR -->
+<!-- APP -->
+<div class="screen" id="app-screen">
   <div class="topbar">
     <div class="tb-left">
       <button class="hamburger" onclick="toggleSidebar()">☰</button>
-      <div class="tb-brand">
-        <div class="tb-icon">🛡️</div>
-        <div>
-          <div class="tb-name">T.LOP SENTINEL</div>
-          <div class="tb-tag">INSTITUTIONAL INTELLIGENCE</div>
-        </div>
-      </div>
+      <div class="tb-brand"><div class="tb-icon">🛡️</div><div><div class="tb-name">T.LOP SENTINEL</div><div class="tb-tag">INSTITUTIONAL INTELLIGENCE</div></div></div>
       <div class="tb-sep"></div>
-      <div>
-        <div class="tb-inst-name" id="tb-inst-name">Loading...</div>
-        <div class="tb-inst-role" id="tb-inst-role">Admin</div>
-      </div>
+      <div><div class="tb-ctx" id="tb-ctx">Loading...</div><div class="tb-ctx-sub" id="tb-ctx-sub">—</div></div>
     </div>
     <div class="tb-right">
-      <div class="tb-pulse"></div>
-      <button class="tb-btn" onclick="goPage('alerts')" id="tb-alerts-btn">🚨 Alerts</button>
+      <div class="tb-rb" id="tb-rb">LOADING</div>
       <button class="tb-btn" onclick="doLogout()" style="color:#f87171;">↩ Logout</button>
     </div>
   </div>
-
-  <div class="app-body">
-
+  <div class="body-wrap">
     <!-- SIDEBAR -->
     <div class="sidebar" id="sidebar">
-      <div class="sb-section">
-        <div class="sb-label">Command</div>
-        <button class="nav-btn active" id="nav-dashboard" onclick="goPage('dashboard')">
-          <span class="nav-icon">🏠</span><span class="nav-label">Dashboard</span>
-        </button>
-        <button class="nav-btn" id="nav-alerts" onclick="goPage('alerts')">
-          <span class="nav-icon">🚨</span><span class="nav-label">Alerts</span>
-          <span class="nav-badge nb-red" id="alert-badge" style="display:none;">0</span>
-        </button>
+      <!-- SUPER ADMIN NAV -->
+      <div id="super-nav">
+        <div class="sb-sec">
+          <div class="sb-lbl">Owner Control</div>
+          <button class="nb active" id="nb-sa-dash" onclick="goPage('sa-dash')"><span class="nb-i">👑</span><span class="nb-n">Master Dashboard</span></button>
+          <button class="nb" id="nb-sa-inst" onclick="goPage('sa-inst')"><span class="nb-i">🏢</span><span class="nb-n">Institutions</span><span class="nb-b nb-gold" id="inst-badge">0</span></button>
+          <button class="nb" id="nb-sa-pay" onclick="goPage('sa-pay')"><span class="nb-i">💳</span><span class="nb-n">Payment Control</span></button>
+          <button class="nb" id="nb-sa-users" onclick="goPage('sa-users')"><span class="nb-i">👥</span><span class="nb-n">All Users</span></button>
+          <button class="nb" id="nb-sa-sys-alerts" onclick="goPage('sa-sys-alerts')"><span class="nb-i">🚨</span><span class="nb-n">System Alerts</span></button>
+          <button class="nb" id="nb-sa-logs" onclick="goPage('sa-logs')"><span class="nb-i">📋</span><span class="nb-n">Audit Logs</span></button>
+          <button class="nb" id="nb-sa-settings" onclick="goPage('sa-settings')"><span class="nb-i">⚙️</span><span class="nb-n">System Settings</span></button>
+        </div>
       </div>
-      <div class="sb-section">
-        <div class="sb-label">Modules</div>
-        <button class="nav-btn" id="nav-stock" onclick="goPage('stock')">
-          <span class="nav-icon">📦</span><span class="nav-label">Stock Management</span>
-        </button>
-        <button class="nav-btn" id="nav-procurement" onclick="goPage('procurement')">
-          <span class="nav-icon">💰</span><span class="nav-label">Procurement</span>
-        </button>
-        <button class="nav-btn" id="nav-reports" onclick="goPage('reports')">
-          <span class="nav-icon">📋</span><span class="nav-label">Reports</span>
-        </button>
-      </div>
-      <div class="sb-section">
-        <div class="sb-label">Account</div>
-        <button class="nav-btn" id="nav-billing" onclick="goPage('billing')">
-          <span class="nav-icon">💳</span><span class="nav-label">Billing</span>
-        </button>
-        <button class="nav-btn" id="nav-settings" onclick="goPage('settings')">
-          <span class="nav-icon">⚙️</span><span class="nav-label">Settings</span>
-        </button>
+      <!-- INSTITUTION NAV -->
+      <div id="inst-nav" style="display:none;">
+        <div class="sb-sec">
+          <div class="sb-lbl">Intelligence</div>
+          <button class="nb active" id="nb-dash" onclick="goPage('dash')"><span class="nb-i">🏠</span><span class="nb-n">Dashboard</span></button>
+          <button class="nb" id="nb-alerts" onclick="goPage('alerts')"><span class="nb-i">🚨</span><span class="nb-n">Live Alerts</span><span class="nb-b nb-red" id="alert-badge" style="display:none;">0</span></button>
+          <button class="nb" id="nb-early" onclick="goPage('early')"><span class="nb-i">⚠️</span><span class="nb-n">Early Warning</span></button>
+        </div>
+        <div class="sb-sec">
+          <div class="sb-lbl">Operations</div>
+          <button class="nb" id="nb-stock" onclick="goPage('stock')"><span class="nb-i">📦</span><span class="nb-n">Stock</span></button>
+          <button class="nb" id="nb-proc" onclick="goPage('proc')"><span class="nb-i">💰</span><span class="nb-n">Procurement</span></button>
+          <button class="nb" id="nb-reps" onclick="goPage('reps')"><span class="nb-i">📊</span><span class="nb-n">Reports</span></button>
+        </div>
+        <div class="sb-sec">
+          <div class="sb-lbl">Account</div>
+          <button class="nb" id="nb-team" onclick="goPage('team')" id="nb-team"><span class="nb-i">👥</span><span class="nb-n">Team Members</span></button>
+          <button class="nb" id="nb-billing" onclick="goPage('billing')"><span class="nb-i">💳</span><span class="nb-n">Billing</span></button>
+          <button class="nb" id="nb-profile" onclick="goPage('profile')"><span class="nb-i">⚙️</span><span class="nb-n">Profile</span></button>
+        </div>
       </div>
       <div class="sb-footer">
-        <div class="sb-plan">
-          <div class="sb-plan-name">T.LOP SENTINEL</div>
-          <div class="sb-plan-inst" id="sb-inst-name">Loading...</div>
-          <div class="sb-plan-detail" id="sb-sector">—</div>
-          <div class="sb-plan-status">
-            <div class="status-dot"></div>
-            Rule engine active
-          </div>
+        <div class="sb-plan" id="sb-plan-box">
+          <div class="sb-plan-role" id="sb-role-lbl">LOADING</div>
+          <div class="sb-plan-name" id="sb-name">—</div>
+          <div class="sb-plan-detail" id="sb-detail">—</div>
+          <div class="sb-status"><div class="sdot"></div>Sentinel active</div>
         </div>
       </div>
     </div>
@@ -354,1054 +375,864 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
     <!-- CONTENT -->
     <div class="content">
 
-      <!-- ─── DASHBOARD ─── -->
-      <div class="page active" id="page-dashboard">
-        <div class="page-header">
-          <div class="page-header-row">
-            <div class="page-title">🏠 Dashboard</div>
-            <div style="font-size:11px;color:var(--muted);" id="dash-time"></div>
-          </div>
-          <div class="page-sub">Your institutional intelligence overview</div>
-        </div>
+      <!-- ══════════ SUPER ADMIN PAGES ══════════ -->
 
-        <!-- STAT CARDS -->
-        <div class="stats-grid">
-          <div class="stat-card" style="--stat-color:var(--indigo);">
-            <div class="stat-value" style="color:var(--il);" id="stat-inst">—</div>
-            <div class="stat-label">Institution</div>
-            <div class="stat-note" style="color:var(--il);" id="stat-sector">Loading...</div>
-          </div>
-          <div class="stat-card" style="--stat-color:var(--amber);">
-            <div class="stat-value" style="color:var(--amber);" id="stat-stock">—</div>
-            <div class="stat-label">Stock Items</div>
-            <div class="stat-note" style="color:var(--muted);">Total tracked</div>
-          </div>
-          <div class="stat-card" style="--stat-color:var(--red);">
-            <div class="stat-value" style="color:var(--red);" id="stat-alerts">—</div>
-            <div class="stat-label">Active Alerts</div>
-            <div class="stat-note" style="color:var(--red);" id="stat-alerts-note">Rule engine</div>
-          </div>
-          <div class="stat-card" style="--stat-color:var(--green);">
-            <div class="stat-value" style="color:var(--green);">Active</div>
-            <div class="stat-label">Account Status</div>
-            <div class="stat-note" style="color:var(--green);">Basic Plan</div>
-          </div>
+      <!-- SA DASHBOARD -->
+      <div class="page active" id="page-sa-dash">
+        <div class="ph"><div class="ph-row"><div class="ph-title">👑 Master Dashboard</div><div id="sa-time" style="font-size:11px;color:var(--muted);"></div></div><div class="ph-sub">Complete system overview — all institutions · revenue · alerts · activity</div></div>
+        <div class="stats-grid" id="sa-stats">
+          <div class="sc"><div class="sc-v" style="color:var(--gl);">—</div><div class="sc-l">Institutions</div></div>
+          <div class="sc" style="--sc:var(--green);"><div class="sc-v" style="color:var(--green);">—</div><div class="sc-l">Active</div></div>
+          <div class="sc" style="--sc:var(--red);"><div class="sc-v" style="color:var(--red);">—</div><div class="sc-l">Suspended</div></div>
+          <div class="sc" style="--sc:var(--amber);"><div class="sc-v" style="color:var(--amber);">—</div><div class="sc-l">Total Users</div></div>
+          <div class="sc" style="--sc:var(--il);"><div class="sc-v" style="color:var(--il);">—</div><div class="sc-l">Stock Alerts</div></div>
+          <div class="sc" style="--sc:var(--gold);"><div class="sc-v" style="color:var(--gl);">—</div><div class="sc-l">Monthly Revenue</div></div>
         </div>
-
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-title">🚨 Recent Alerts</div>
-            <div class="card-sub">Generated by rule engine — no AI needed</div>
-            <div id="dash-alerts-preview">
-              <div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">Loading alerts...</div></div>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-title">📦 Low Stock Items</div>
-            <div class="card-sub">Items below minimum threshold (qty &lt; 10)</div>
-            <div id="dash-low-stock">
-              <div class="empty-state"><div class="empty-icon">📦</div><div class="empty-text">Loading stock...</div></div>
-            </div>
-          </div>
+        <div class="g2">
+          <div class="card"><div class="card-title">⚠️ Payment Due This Week</div><div class="card-sub">Institutions requiring follow-up</div><div id="sa-pay-alerts"><div class="empty-state"><div class="loader"></div></div></div></div>
+          <div class="card"><div class="card-title">📋 Recent Activity</div><div class="card-sub">Latest system events</div><div id="sa-recent"><div class="empty-state"><div class="loader"></div></div></div></div>
         </div>
-
         <div class="card">
-          <div class="card-title">⚡ Sentinel Rule Engine</div>
-          <div class="card-sub">Core detection logic — works without internet or AI</div>
-          <table class="data-table">
-            <thead><tr><th>Rule</th><th>Condition</th><th>Alert Generated</th><th>Severity</th></tr></thead>
+          <div class="card-title">🏢 Quick Institution Overview</div>
+          <div class="card-sub">All clients at a glance</div>
+          <div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Institution</th><th>Sector</th><th>Plan</th><th>Status</th><th>Next Payment</th><th>Actions</th></tr></thead><tbody id="sa-quick-table"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;"><div class="loader"></div></td></tr></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- SA INSTITUTIONS -->
+      <div class="page" id="page-sa-inst">
+        <div class="ph"><div class="ph-row"><div class="ph-title">🏢 Institutions</div><button class="btn btn-gold btn-sm" onclick="openModal('ci-modal')">+ Create Institution</button></div><div class="ph-sub">All registered institutions · create · lock · unlock · delete · manage</div></div>
+        <div id="inst-list"><div class="empty-state"><div class="loader"></div></div></div>
+      </div>
+
+      <!-- SA PAYMENTS -->
+      <div class="page" id="page-sa-pay">
+        <div class="ph"><div class="ph-row"><div class="ph-title">💳 Payment Control</div><button class="btn btn-sm btn-outline" onclick="exportPaymentsExcel()">📊 Export Excel</button></div><div class="ph-sub">Subscription status · overdue warnings · suspend accounts</div></div>
+        <div id="pay-list"><div class="empty-state"><div class="loader"></div></div></div>
+      </div>
+
+      <!-- SA USERS -->
+      <div class="page" id="page-sa-users">
+        <div class="ph"><div class="ph-title">👥 All Users</div><div class="ph-sub">Every user across all institutions</div></div>
+        <div class="card" style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Institution</th><th>Status</th><th>Last Login</th></tr></thead><tbody id="users-tbody"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;"><div class="loader"></div></td></tr></tbody></table></div>
+      </div>
+
+      <!-- SA SYSTEM ALERTS -->
+      <div class="page" id="page-sa-sys-alerts">
+        <div class="ph"><div class="ph-row"><div class="ph-title">🚨 System Alerts</div><button class="btn btn-sm btn-outline" onclick="exportAlertsExcel()">📊 Export Excel</button></div><div class="ph-sub">All stock alerts across all institutions</div></div>
+        <div id="sa-alerts-list"><div class="empty-state"><div class="loader"></div></div></div>
+      </div>
+
+      <!-- SA LOGS -->
+      <div class="page" id="page-sa-logs">
+        <div class="ph"><div class="ph-row"><div class="ph-title">📋 Audit Logs</div><button class="btn btn-sm btn-outline" onclick="exportLogsExcel()">📊 Export Excel</button></div><div class="ph-sub">Full audit trail — who did what and when</div></div>
+        <div class="card"><div id="audit-list"><div class="empty-state"><div class="loader"></div></div></div></div>
+      </div>
+
+      <!-- SA SETTINGS -->
+      <div class="page" id="page-sa-settings">
+        <div class="ph"><div class="ph-title">⚙️ System Settings</div><div class="ph-sub">Configure Sentinel globally</div></div>
+        <div class="g2">
+          <div class="card">
+            <div class="card-title">🤖 AI Intelligence Layer</div>
+            <div class="card-sub">Optional Anthropic API key for AI-powered alert explanations</div>
+            <div style="font-size:12px;color:#ccc;line-height:1.7;margin-bottom:12px;">AI status: <strong id="ai-status-text" style="color:var(--amber);">Not configured</strong><br/>Core system always works without AI.</div>
+            <button class="btn btn-primary btn-sm" onclick="openModal('ai-key-modal')">🤖 Configure AI</button>
+            <button class="btn btn-danger btn-sm" style="margin-left:6px;" onclick="clearAiKey()">Remove Key</button>
+          </div>
+          <div class="card">
+            <div class="card-title">📊 System Info</div>
+            <div style="font-size:13px;color:#ccc;line-height:2.4;" id="sa-system-info">Loading...</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📋 Pricing Tiers</div>
+          <div class="card-sub">Current subscription pricing</div>
+          <table class="tbl">
+            <thead><tr><th>Plan</th><th>Monthly Price</th><th>Features</th></tr></thead>
             <tbody>
-              <tr><td>Low Stock</td><td>Quantity &lt; 10 units</td><td>Low Stock Alert</td><td><div class="badge b-red">CRITICAL</div></td></tr>
-              <tr><td>Very Low Stock</td><td>Quantity &lt; 5 units</td><td>Critical Stock Alert</td><td><div class="badge b-red">CRITICAL</div></td></tr>
-              <tr><td>Out of Stock</td><td>Quantity = 0</td><td>Stockout Alert</td><td><div class="badge b-red">CRITICAL</div></td></tr>
+              <tr><td><div class="badge b-muted">BASIC</div></td><td style="color:var(--gl);font-weight:700;">K3,000</td><td>Stock, Procurement, Alerts, Reports, 3 users</td></tr>
+              <tr><td><div class="badge b-indigo">PROFESSIONAL</div></td><td style="color:var(--gl);font-weight:700;">K10,000</td><td>All Basic + Early Warning, AI Explain, 10 users</td></tr>
+              <tr><td><div class="badge b-gold">ENTERPRISE</div></td><td style="color:var(--gl);font-weight:700;">K30,000</td><td>All features + Unlimited users + Priority support</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <!-- ─── ALERTS ─── -->
-      <div class="page" id="page-alerts">
-        <div class="page-header">
-          <div class="page-header-row">
-            <div class="page-title">🚨 Live Alerts</div>
-            <div class="badge b-red" id="alerts-count-badge">Loading...</div>
-          </div>
-          <div class="page-sub">Rule-based detection — generated automatically from your stock data</div>
-        </div>
-        <div id="alerts-list">
-          <div class="empty-state"><div class="loader"></div></div>
-        </div>
-      </div>
+      <!-- ══════════ INSTITUTION PAGES ══════════ -->
 
-      <!-- ─── STOCK ─── -->
-      <div class="page" id="page-stock">
-        <div class="page-header">
-          <div class="page-header-row">
-            <div class="page-title">📦 Stock Management</div>
-            <button class="btn btn-primary btn-sm" onclick="toggleStockForm()">+ Add Item</button>
-          </div>
-          <div class="page-sub">Track every item · Sentinel auto-generates alerts when stock runs low</div>
+      <!-- DASHBOARD -->
+      <div class="page" id="page-dash">
+        <div class="ph"><div class="ph-row"><div class="ph-title">🏠 Dashboard</div><div id="dash-time" style="font-size:11px;color:var(--muted);"></div></div><div class="ph-sub">Your institutional intelligence overview</div></div>
+        <div id="dash-notif-area"></div>
+        <div class="stats-grid" id="dash-stats">
+          <div class="sc" style="--sc:var(--il);"><div class="sc-v" style="color:var(--il);" id="ds-inst">—</div><div class="sc-l">Institution</div><div class="sc-n" id="ds-sector" style="color:var(--il);">—</div></div>
+          <div class="sc" style="--sc:var(--amber);"><div class="sc-v" style="color:var(--amber);" id="ds-stock">—</div><div class="sc-l">Stock Items</div><div class="sc-n" id="ds-stock-val" style="color:var(--muted);">—</div></div>
+          <div class="sc" style="--sc:var(--red);"><div class="sc-v" style="color:var(--red);" id="ds-alerts">—</div><div class="sc-l">Active Alerts</div><div class="sc-n" id="ds-anote" style="color:var(--red);">Rule engine</div></div>
+          <div class="sc" style="--sc:var(--green);"><div class="sc-v" style="color:var(--green);" id="ds-status">Active</div><div class="sc-l">Account</div><div class="sc-n" id="ds-plan" style="color:var(--green);">Basic Plan</div></div>
+          <div class="sc" style="--sc:var(--cyan);"><div class="sc-v" style="color:var(--cyan);" id="ds-proc">—</div><div class="sc-l">Procurement Records</div></div>
+          <div class="sc" style="--sc:var(--purple);"><div class="sc-v" style="color:var(--purple);" id="ds-team">—</div><div class="sc-l">Team Members</div></div>
         </div>
-
-        <!-- ADD STOCK FORM -->
-        <div class="card" id="stock-form-card" style="display:none;">
-          <div class="card-title">➕ Add New Stock Item</div>
-          <div class="card-sub">Sentinel will automatically alert when quantity drops below 10</div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Item Name</label>
-              <input class="form-input" id="si-name" placeholder="e.g. Surgical Gloves"/>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Category</label>
-              <select class="form-select" id="si-cat">
-                <option value="medicine">Medicine</option>
-                <option value="equipment">Equipment</option>
-                <option value="consumable">Consumable</option>
-                <option value="chemical">Chemical</option>
-                <option value="spare_part">Spare Part</option>
-                <option value="stationery">Stationery</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Department</label>
-              <input class="form-input" id="si-dept" placeholder="e.g. Pharmacy"/>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Quantity</label>
-              <input class="form-input" type="number" id="si-qty" placeholder="0" min="0"/>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Unit</label>
-              <input class="form-input" id="si-unit" placeholder="e.g. boxes, litres, kg"/>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Unit Cost (K)</label>
-              <input class="form-input" type="number" id="si-cost" placeholder="0.00" min="0" step="0.01"/>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Supplier</label>
-              <input class="form-input" id="si-supplier" placeholder="Supplier name"/>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Reorder Level</label>
-              <input class="form-input" type="number" id="si-reorder" placeholder="10" min="0" value="10"/>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;">
-            <button class="btn btn-primary" id="save-stock-btn" onclick="saveStockItem()">💾 Save Item</button>
-            <button class="btn btn-outline" onclick="toggleStockForm()">Cancel</button>
-          </div>
+        <div class="g2">
+          <div class="card"><div class="card-title">🚨 Live Alerts</div><div class="card-sub">Auto-generated by rule engine</div><div id="dash-alerts"><div class="empty-state"><div class="loader"></div></div></div></div>
+          <div class="card"><div class="card-title">📦 Low Stock Items</div><div class="card-sub">Below reorder level</div><div id="dash-low"><div class="empty-state"><div class="loader"></div></div></div></div>
         </div>
-
-        <!-- STOCK LIST -->
         <div class="card">
-          <div class="card-title">📋 Stock Register</div>
-          <div class="card-sub">All items · <span id="stock-total-count">—</span> items tracked · Sentinel monitors 24/7</div>
-          <div id="stock-list">
-            <div class="empty-state"><div class="loader"></div></div>
-          </div>
+          <div class="card-title">⚠️ Early Warning Snapshot</div>
+          <div class="card-sub">What may fail in the next 30 days</div>
+          <div id="dash-ew"><div class="empty-state" style="padding:16px;"><div class="loader"></div></div></div>
         </div>
       </div>
 
-      <!-- ─── PROCUREMENT ─── -->
-      <div class="page" id="page-procurement">
-        <div class="page-header">
-          <div class="page-header-row">
-            <div class="page-title">💰 Procurement</div>
-            <button class="btn btn-primary btn-sm" onclick="toggleProcForm()">+ Add Record</button>
-          </div>
-          <div class="page-sub">Track procurement records · Sentinel detects price anomalies</div>
-        </div>
+      <!-- LIVE ALERTS -->
+      <div class="page" id="page-alerts">
+        <div class="ph"><div class="ph-row"><div class="ph-title">🚨 Live Alerts</div><div style="display:flex;gap:6px;"><div class="badge b-red" id="alerts-count">—</div><button class="btn btn-sm btn-outline" onclick="exportAlertsPDF()">📄 PDF</button><button class="btn btn-sm btn-outline" onclick="exportAlertsExcelInst()">📊 Excel</button></div></div><div class="ph-sub">Rule-based detection — auto-generated · AI explanation available</div></div>
+        <div id="inst-alerts-list"><div class="empty-state"><div class="loader"></div></div></div>
+      </div>
 
-        <div class="card" id="proc-form-card" style="display:none;">
+      <!-- EARLY WARNING ENGINE -->
+      <div class="page" id="page-early">
+        <div class="ph"><div class="ph-row"><div class="ph-title">⚠️ Early Warning Engine</div><div class="badge b-amber">NEXT 30 DAYS</div></div><div class="ph-sub">Sentinel predicts losses before they happen — not after damage is done</div></div>
+        <div style="background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.25);border-radius:13px;padding:14px 16px;margin-bottom:16px;"><div style="font-size:14px;font-weight:800;color:#fff;margin-bottom:5px;">⚡ What makes Sentinel undeniable</div><div style="font-size:13px;color:rgba(255,255,255,0.6);line-height:1.7;">Most institutions receive reports <strong style="color:#fff;">after money is already lost.</strong> Sentinel warns leaders <strong style="color:var(--amber);">before the damage happens.</strong> When a director sees "Potential loss next month: K120,000" — they stop seeing software. They see protection.</div></div>
+        <div id="early-warning-content"><div class="empty-state"><div class="loader"></div></div></div>
+      </div>
+
+      <!-- STOCK -->
+      <div class="page" id="page-stock">
+        <div class="ph"><div class="ph-row"><div class="ph-title">📦 Stock Management</div><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-outline" onclick="exportStockPDF()">📄 PDF</button><button class="btn btn-sm btn-outline" onclick="exportStockExcel()">📊 Excel</button><button class="btn btn-primary btn-sm" onclick="toggleStockForm()">+ Add Item</button></div></div><div class="ph-sub">Track every item · Auto-alert when stock drops below reorder level</div></div>
+        <div class="card" id="stock-form" style="display:none;">
+          <div class="card-title">➕ Add Stock Item</div>
+          <div class="form-row">
+            <div class="fg"><label class="fgl">Item Name</label><input class="fgi" id="si-name" placeholder="e.g. Paracetamol 500mg"/></div>
+            <div class="fg"><label class="fgl">Category</label><select class="fgs" id="si-cat"><option>medicine</option><option>equipment</option><option>consumable</option><option>chemical</option><option>spare_part</option><option>stationery</option><option>fuel</option><option>food</option><option>other</option></select></div>
+            <div class="fg"><label class="fgl">Department</label><input class="fgi" id="si-dept" placeholder="Pharmacy"/></div>
+            <div class="fg"><label class="fgl">Current Quantity</label><input class="fgi" type="number" id="si-qty" placeholder="0" min="0"/></div>
+            <div class="fg"><label class="fgl">Unit</label><input class="fgi" id="si-unit" placeholder="tablets / boxes / kg"/></div>
+            <div class="fg"><label class="fgl">Unit Cost (K)</label><input class="fgi" type="number" id="si-cost" placeholder="0.00" step="0.01"/></div>
+            <div class="fg"><label class="fgl">Supplier</label><input class="fgi" id="si-supplier" placeholder="Supplier name"/></div>
+            <div class="fg"><label class="fgl">Reorder Level</label><input class="fgi" type="number" id="si-reorder" placeholder="10" value="10"/></div>
+            <div class="fg"><label class="fgl">Daily Consumption</label><input class="fgi" type="number" id="si-daily" placeholder="e.g. 5 per day" step="0.1"/></div>
+            <div class="fg"><label class="fgl">Lead Time (days)</label><input class="fgi" type="number" id="si-lead" placeholder="7" value="7"/></div>
+          </div>
+          <div style="display:flex;gap:8px;"><button class="btn btn-primary" id="save-stock-btn" onclick="saveStock()">💾 Save Item</button><button class="btn btn-outline" onclick="toggleStockForm()">Cancel</button></div>
+        </div>
+        <div class="card"><div class="card-title">📋 Stock Register</div><div class="card-sub" id="stock-count-lbl">Loading...</div><div style="overflow-x:auto;"><div id="stock-list"><div class="empty-state"><div class="loader"></div></div></div></div></div>
+      </div>
+
+      <!-- PROCUREMENT -->
+      <div class="page" id="page-proc">
+        <div class="ph"><div class="ph-row"><div class="ph-title">💰 Procurement</div><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-outline" onclick="exportProcPDF()">📄 PDF</button><button class="btn btn-sm btn-outline" onclick="exportProcExcel()">📊 Excel</button><button class="btn btn-primary btn-sm" onclick="toggleProcForm()">+ Add</button></div></div><div class="ph-sub">Track all procurement records · Sentinel detects price anomalies</div></div>
+        <div class="card" id="proc-form" style="display:none;">
           <div class="card-title">➕ Add Procurement Record</div>
           <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Supplier Name</label>
-              <input class="form-input" id="p-supplier" placeholder="e.g. MedSupply Ltd"/>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Product / Item</label>
-              <input class="form-input" id="p-product" placeholder="e.g. Surgical Gloves"/>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Quantity</label>
-              <input class="form-input" type="number" id="p-qty" placeholder="100"/>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Unit Price (K)</label>
-              <input class="form-input" type="number" id="p-price" placeholder="0.00" step="0.01"/>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Department</label>
-              <input class="form-input" id="p-dept" placeholder="Pharmacy"/>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Invoice Number</label>
-              <input class="form-input" id="p-invoice" placeholder="INV-001"/>
-            </div>
+            <div class="fg"><label class="fgl">Supplier Name</label><input class="fgi" id="p-supplier" placeholder="MedSupply Ltd"/></div>
+            <div class="fg"><label class="fgl">Product / Item</label><input class="fgi" id="p-product" placeholder="Surgical Gloves"/></div>
+            <div class="fg"><label class="fgl">Quantity</label><input class="fgi" type="number" id="p-qty" placeholder="100"/></div>
+            <div class="fg"><label class="fgl">Unit Price (K)</label><input class="fgi" type="number" id="p-price" placeholder="0.00" step="0.01" oninput="calcProcTotal()"/></div>
+            <div class="fg"><label class="fgl">Total Amount (K)</label><input class="fgi" type="number" id="p-total" placeholder="Auto-calculated" readonly style="opacity:.6;"/></div>
+            <div class="fg"><label class="fgl">Department</label><input class="fgi" id="p-dept" placeholder="Pharmacy"/></div>
+            <div class="fg"><label class="fgl">Invoice No.</label><input class="fgi" id="p-inv" placeholder="INV-001"/></div>
+            <div class="fg"><label class="fgl">Invoice Date</label><input class="fgi" type="date" id="p-date"/></div>
+            <div class="fg"><label class="fgl">Previous Price (K)</label><input class="fgi" type="number" id="p-prev" placeholder="For price comparison" step="0.01" oninput="checkPriceAnomaly()"/></div>
+            <div class="fg" style="grid-column:1/-1;"><label class="fgl">Notes</label><textarea class="fgt" id="p-notes" rows="2" placeholder="Optional notes"></textarea></div>
           </div>
-          <div style="display:flex;gap:8px;">
-            <button class="btn btn-primary" id="save-proc-btn" onclick="saveProcRecord()">💾 Save Record</button>
-            <button class="btn btn-outline" onclick="toggleProcForm()">Cancel</button>
-          </div>
+          <div id="price-anomaly-warning" style="display:none;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:10px;margin-bottom:10px;font-size:12px;color:#f87171;"></div>
+          <div style="display:flex;gap:8px;"><button class="btn btn-primary" id="save-proc-btn" onclick="saveProc()">💾 Save Record</button><button class="btn btn-outline" onclick="toggleProcForm()">Cancel</button></div>
         </div>
+        <div class="card"><div class="card-title">📋 Procurement Records</div><div class="card-sub" id="proc-count-lbl">Loading...</div><div style="overflow-x:auto;"><div id="proc-list"><div class="empty-state"><div class="loader"></div></div></div></div></div>
+      </div>
 
+      <!-- REPORTS -->
+      <div class="page" id="page-reps">
+        <div class="ph"><div class="ph-row"><div class="ph-title">📊 Reports</div><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-outline" onclick="exportFullReportPDF()">📄 Full PDF Report</button><button class="btn btn-sm btn-outline" onclick="exportFullReportExcel()">📊 Excel Export</button></div></div><div class="ph-sub">Complete institutional intelligence report · exportable</div></div>
+        <div id="reps-content"><div class="empty-state"><div class="loader"></div></div></div>
+      </div>
+
+      <!-- TEAM MEMBERS -->
+      <div class="page" id="page-team">
+        <div class="ph"><div class="ph-row"><div class="ph-title">👥 Team Members</div><button class="btn btn-primary btn-sm" id="add-user-btn" onclick="openModal('add-user-modal')">+ Add Member</button></div><div class="ph-sub">Manage who has access to your institution's Sentinel account</div></div>
         <div class="card">
-          <div class="card-title">📋 Procurement Records</div>
-          <div class="card-sub">All procurement entries for your institution</div>
-          <div id="proc-list">
-            <div class="empty-state"><div class="loader"></div></div>
-          </div>
+          <div class="card-title">👥 Your Team</div>
+          <div class="card-sub">Each member has access based on their assigned role</div>
+          <div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr></thead><tbody id="team-tbody"><tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;"><div class="loader"></div></td></tr></tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🔑 Role Permissions</div>
+          <div class="card-sub">What each role can do</div>
+          <table class="tbl">
+            <thead><tr><th>Role</th><th>View</th><th>Add Data</th><th>Manage Users</th><th>Settings</th></tr></thead>
+            <tbody>
+              <tr><td><div class="badge b-indigo">ADMIN</div></td><td>✅ All</td><td>✅ All</td><td>✅ Yes</td><td>✅ Yes</td></tr>
+              <tr><td><div class="badge b-amber">PROCUREMENT OFFICER</div></td><td>✅ All</td><td>✅ Procurement</td><td>❌ No</td><td>❌ No</td></tr>
+              <tr><td><div class="badge b-cyan">FINANCE MANAGER</div></td><td>✅ All</td><td>✅ Financial</td><td>❌ No</td><td>❌ No</td></tr>
+              <tr><td><div class="badge b-muted">STAFF</div></td><td>✅ View only</td><td>❌ No</td><td>❌ No</td><td>❌ No</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
-      <!-- ─── REPORTS ─── -->
-      <div class="page" id="page-reports">
-        <div class="page-header">
-          <div class="page-title">📋 Reports</div>
-          <div class="page-sub">Summary reports generated from your data</div>
-        </div>
-        <div id="reports-content">
-          <div class="empty-state"><div class="loader"></div></div>
-        </div>
-      </div>
-
-      <!-- ─── BILLING ─── -->
+      <!-- BILLING -->
       <div class="page" id="page-billing">
-        <div class="page-header">
-          <div class="page-title">💳 Billing & Subscription</div>
-          <div class="page-sub">Your current plan and payment details</div>
-        </div>
-
+        <div class="ph"><div class="ph-title">💳 Billing & Subscription</div><div class="ph-sub">Your current plan, payment details, and upgrade options</div></div>
         <div class="billing-card">
-          <div class="billing-left">
-            <div class="billing-plan">Basic Plan</div>
-            <div class="billing-inst" id="billing-inst-name">Loading...</div>
-          </div>
-          <div class="billing-right">
-            <div><div class="billing-status"><div class="status-dot"></div>Active</div></div>
-            <div class="billing-price">K3,000<span class="billing-period">/month</span></div>
-          </div>
+          <div><div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:#fff;" id="billing-plan">Basic Plan</div><div style="font-size:12px;color:var(--muted);margin-top:2px;" id="billing-inst">—</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">Next payment: <strong style="color:var(--amber);" id="billing-due">—</strong></div></div>
+          <div style="text-align:right;"><div style="display:inline-flex;align-items:center;gap:5px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.25);border-radius:20px;padding:5px 13px;font-size:12px;font-weight:700;color:#4ade80;margin-bottom:5px;"><div class="sdot"></div>Active</div><div style="font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--gl);" id="billing-price">K3,000<span style="font-size:12px;color:var(--muted);">/month</span></div></div>
         </div>
-
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-title">📦 What's Included</div>
-            <div class="card-sub">Your current plan features</div>
-            <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:#ccc;">
-              <div>✅ Stock Management Module</div>
-              <div>✅ Procurement Tracking</div>
-              <div>✅ Automatic Alert Engine</div>
-              <div>✅ Monthly Reports</div>
-              <div>✅ Up to 5 Users</div>
-              <div>✅ Data Isolation & Security</div>
-              <div>⬜ AI Explanations (Professional)</div>
-              <div>⬜ Early Warning Engine (Professional)</div>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-title">💰 Payment</div>
-            <div class="card-sub">Pay via Airtel Money</div>
-            <div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:4px;">0979 508 886</div>
-            <div style="font-size:12px;color:var(--gl);margin-bottom:12px;">Martin Mainza — T.LOP Group</div>
-            <div style="font-size:13px;color:var(--muted);line-height:1.7;">
-              After payment, WhatsApp your transaction reference to:<br/>
-              <strong style="color:#fff;">+260 979 508 886</strong><br/>
-              Your plan will be activated within 1 hour.
-            </div>
-            <a href="https://wa.me/260979508886?text=Hi%20Martin%2C%20I%20want%20to%20upgrade%20T.LOP%20Sentinel" target="_blank" style="display:inline-flex;align-items:center;gap:6px;margin-top:14px;background:rgba(37,211,102,0.1);border:1px solid rgba(37,211,102,0.25);border-radius:9px;padding:9px 14px;text-decoration:none;font-size:13px;font-weight:600;color:#4ade80;">
-              💬 WhatsApp to Upgrade
-            </a>
-          </div>
+        <div class="g3">
+          <div class="card" style="border-color:var(--border);"><div class="card-title">📦 Basic</div><div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:#fff;margin-bottom:8px;">K3,000<span style="font-size:12px;color:var(--muted);">/mo</span></div><div style="font-size:12px;color:#ccc;line-height:2;">✅ Stock Management<br/>✅ Procurement Tracking<br/>✅ Auto Alerts<br/>✅ Reports<br/>✅ 3 Users<br/>⬜ Early Warning<br/>⬜ AI Explain</div></div>
+          <div class="card" style="border-color:rgba(99,102,241,0.3);"><div class="card-title">⚡ Professional</div><div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--il);margin-bottom:8px;">K10,000<span style="font-size:12px;color:var(--muted);">/mo</span></div><div style="font-size:12px;color:#ccc;line-height:2;">✅ All Basic<br/>✅ Early Warning Engine<br/>✅ AI Alert Explanations<br/>✅ PDF & Excel Exports<br/>✅ 10 Users<br/>✅ Priority Support</div></div>
+          <div class="card" style="border-color:rgba(201,168,76,0.3);"><div class="card-title">👑 Enterprise</div><div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--gl);margin-bottom:8px;">K30,000<span style="font-size:12px;color:var(--muted);">/mo</span></div><div style="font-size:12px;color:#ccc;line-height:2;">✅ All Professional<br/>✅ Unlimited Users<br/>✅ Custom Training<br/>✅ On-site Setup<br/>✅ Dedicated Support<br/>✅ Custom Reports</div></div>
         </div>
+        <div class="card"><div class="card-title">💰 Pay via Airtel Money</div><div style="font-size:20px;font-weight:700;color:#fff;margin-bottom:4px;">0979 508 886</div><div style="font-size:12px;color:var(--gl);margin-bottom:12px;">Martin Mainza — T.LOP Group</div><div style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:12px;">Send payment then WhatsApp your transaction reference. Your account will be upgraded within 1 hour.</div><a href="https://wa.me/260979508886?text=Hi%20Martin%2C%20I%20have%20paid%20for%20T.LOP%20Sentinel%20subscription" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:rgba(37,211,102,0.1);border:1px solid rgba(37,211,102,0.25);border-radius:9px;padding:9px 14px;text-decoration:none;font-size:13px;font-weight:600;color:#4ade80;">💬 WhatsApp to Upgrade</a></div>
       </div>
 
-      <!-- ─── SETTINGS ─── -->
-      <div class="page" id="page-settings">
-        <div class="page-header">
-          <div class="page-title">⚙️ Settings</div>
-          <div class="page-sub">Your account and institution settings</div>
-        </div>
-        <div class="grid-2">
+      <!-- PROFILE -->
+      <div class="page" id="page-profile">
+        <div class="ph"><div class="ph-title">⚙️ Profile & Settings</div><div class="ph-sub">Your account and institution settings</div></div>
+        <div class="g2">
           <div class="card">
-            <div class="card-title">👤 Account Info</div>
-            <div id="account-info" style="font-size:13px;color:#ccc;line-height:2.4;">Loading...</div>
+            <div class="card-title">👤 My Account</div>
+            <div id="profile-info" style="font-size:13px;color:#ccc;line-height:2.4;">Loading...</div>
           </div>
           <div class="card">
-            <div class="card-title">📞 Support</div>
-            <a href="https://wa.me/260979508886" target="_blank" style="display:flex;align-items:center;gap:12px;background:rgba(37,211,102,0.07);border:1px solid rgba(37,211,102,0.2);border-radius:11px;padding:13px;text-decoration:none;margin-bottom:9px;">
-              <div style="font-size:20px;">💬</div>
-              <div><div style="font-size:13px;font-weight:700;color:#fff;">WhatsApp Support</div><div style="font-size:11px;color:var(--muted);">+260 979 508 886 · Martin Mutombo</div></div>
-            </a>
-            <a href="/cdn-cgi/l/email-protection#6904081b1d0007041c1d06040b065050290e04080005470a0604" style="display:flex;align-items:center;gap:12px;background:rgba(201,168,76,0.07);border:1px solid rgba(201,168,76,0.2);border-radius:11px;padding:13px;text-decoration:none;">
-              <div style="font-size:20px;">✉️</div>
-              <div><div style="font-size:13px;font-weight:700;color:#fff;">Email</div><div style="font-size:11px;color:var(--muted);"><span class="__cf_email__" data-cfemail="a5c8c4d7d1cccbc8d0d1cac8c7ca9c9ce5c2c8c4ccc98bc6cac8">[email&#160;protected]</span></div></div>
-            </a>
+            <div class="card-title">🏢 Institution Profile</div>
+            <div id="inst-profile-info" style="font-size:13px;color:#ccc;line-height:2.4;">Loading...</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📞 Support</div>
+          <div class="g2">
+            <a href="https://wa.me/260979508886" target="_blank" style="display:flex;align-items:center;gap:12px;background:rgba(37,211,102,0.07);border:1px solid rgba(37,211,102,0.2);border-radius:11px;padding:13px;text-decoration:none;"><div style="font-size:20px;">💬</div><div><div style="font-size:13px;font-weight:700;color:#fff;">WhatsApp Support</div><div style="font-size:11px;color:var(--muted);">+260 979 508 886 · Martin Mutombo</div></div></a>
+            <a href="mailto:martinmutombo99@gmail.com" style="display:flex;align-items:center;gap:12px;background:rgba(201,168,76,0.07);border:1px solid rgba(201,168,76,0.2);border-radius:11px;padding:13px;text-decoration:none;"><div style="font-size:20px;">✉️</div><div><div style="font-size:13px;font-weight:700;color:#fff;">Email Support</div><div style="font-size:11px;color:var(--muted);">martinmutombo99@gmail.com</div></div></a>
           </div>
         </div>
       </div>
 
     </div><!-- /content -->
-  </div><!-- /app-body -->
-</div><!-- /app-screen -->
+  </div><!-- /body-wrap -->
+</div><!-- /app -->
 
-<!-- ════════════════════════════════════════════════════════
-     JAVASCRIPT
-═══════════════════════════════════════════════════════════ -->
-<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
-// ══════════════════════════════════════════════════════════
-// ⚙️  CONFIGURATION — REPLACE THESE TWO VALUES
-// Get them from your Supabase project → Settings → API
-// ══════════════════════════════════════════════════════════
-const SUPABASE_URL = 'https://yrupkzztwwnwdwdlpbyk.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlydXBrenp0d3dud2R3ZGxwYnlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3Njg1OTMsImV4cCI6MjA5MTM0NDU5M30.wKPKnYHbRH0rDXIsb9yW3bRv2FdXKF-Peb-hbORvArQ';
-// ══════════════════════════════════════════════════════════
+<script>
+// ══ CONFIG ════════════════════════════════════════════════════
+const SUPABASE_URL='https://yrupkzztwwnwdwdlpbyk.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlydXBrenp0d3dud2R3ZGxwYnlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3Njg1OTMsImV4cCI6MjA5MTM0NDU5M30.wKPKnYHbRH0rDXIsb9yW3bRv2FdXKF-Peb-hbORvArQ';
+const{createClient}=supabase;
+const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 
-const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let CU=null,CP=null,CI=null,isSA=false,aiKey='';
 
-let currentUser = null;
-let currentInstitution = null;
+// ══ HELPERS ══════════════════════════════════════════════════
+function toast(msg,type='ok'){const t=document.getElementById('toast');document.getElementById('ti').textContent=type==='ok'?'✅':type==='err'?'❌':'⚠️';document.getElementById('tm').textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3500);}
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');}
+function openModal(id){closeAllModals();document.getElementById(id).classList.add('show');}
+function closeAllModals(){document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('show'));}
+function showScreen(name){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(name+'-screen').classList.add('active');}
+function showErr(id,msg){const el=document.getElementById(id);if(el){el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',6000);}}
+function showSuccess(id,msg){const el=document.getElementById(id);if(el){el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',6000);}}
+function switchTab(tab){['login','register','forgot'].forEach(t=>{document.getElementById(t+'-form').style.display=t===tab?'block':'none';document.getElementById('tab-'+t).classList.toggle('active',t===tab);});}
+function startClock(){function tick(){const s=new Date().toLocaleString('en-ZM',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});['dash-time','sa-time'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=s;});}tick();setInterval(tick,1000);}
+function fmtK(n){return'K'+Number(n||0).toLocaleString();}
+function fmtDate(d){return d?new Date(d).toLocaleDateString('en-ZM'):'—';}
 
-// ── TOAST ──────────────────────────────────────────────────
-function toast(msg, type = 'ok') {
-  const t = document.getElementById('toast');
-  document.getElementById('toast-icon').textContent = type === 'ok' ? '✅' : type === 'err' ? '❌' : '⚠️';
-  document.getElementById('toast-msg').textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 3500);
+// ══ AUTH ═════════════════════════════════════════════════════
+async function doLogin(){
+  const email=document.getElementById('l-email').value.trim();
+  const pass=document.getElementById('l-pass').value.trim();
+  if(!email||!pass){showErr('login-error','Email and password required');return;}
+  const btn=document.getElementById('login-btn');btn.disabled=true;btn.innerHTML='<span class="loader"></span>Logging in...';
+  const{data,error}=await db.auth.signInWithPassword({email,password:pass});
+  btn.disabled=false;btn.innerHTML='🛡️ Enter Sentinel';
+  if(error){showErr('login-error',error.message);return;}
+  CU=data.user;await initApp();
 }
 
-// ── SIDEBAR TOGGLE ─────────────────────────────────────────
-function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('open');
+async function doRegister(){
+  const inst=document.getElementById('r-inst').value.trim();
+  const sector=document.getElementById('r-sector').value;
+  const province=document.getElementById('r-province').value;
+  const name=document.getElementById('r-name').value.trim();
+  const email=document.getElementById('r-email').value.trim();
+  const pass=document.getElementById('r-pass').value.trim();
+  if(!inst||!name||!email||!pass){showErr('reg-error','All fields required');return;}
+  if(pass.length<6){showErr('reg-error','Password must be at least 6 characters');return;}
+  const btn=document.getElementById('reg-btn');btn.disabled=true;btn.innerHTML='<span class="loader"></span>Registering...';
+  const{data:aD,error:aE}=await db.auth.signUp({email,password:pass,options:{data:{full_name:name}}});
+  if(aE){showErr('reg-error',aE.message);btn.disabled=false;btn.innerHTML='Register Institution →';return;}
+  const{data:iD,error:iE}=await db.from('institutions').insert({name:inst,sector,province,subscription_plan:'basic',subscription_status:'active',created_by:aD.user.id,next_payment_date:new Date(Date.now()+30*24*60*60*1000).toISOString().split('T')[0]}).select().single();
+  if(iE){showErr('reg-error','Institution error: '+iE.message);btn.disabled=false;btn.innerHTML='Register Institution →';return;}
+  await db.from('user_profiles').insert({id:aD.user.id,institution_id:iD.id,full_name:name,email,role:'admin'});
+  await logAction(iD.id,aD.user.id,'INSTITUTION_REGISTERED','New institution registered: '+inst);
+  CU=aD.user;await initApp();
 }
 
-// ── CLOCK ──────────────────────────────────────────────────
-function startClock() {
-  function tick() {
-    const el = document.getElementById('dash-time');
-    if (el) el.textContent = new Date().toLocaleString('en-ZM', {
-      weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', second: '2-digit'
-    });
-  }
-  tick();
-  setInterval(tick, 1000);
+async function doForgotPassword(){
+  const email=document.getElementById('f-email').value.trim();
+  if(!email){showErr('forgot-error','Email required');return;}
+  const btn=document.getElementById('forgot-btn');btn.disabled=true;btn.innerHTML='<span class="loader"></span>Sending...';
+  const{error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.href});
+  btn.disabled=false;btn.innerHTML='Send Reset Link →';
+  if(error){showErr('forgot-error',error.message);return;}
+  showSuccess('forgot-success','Password reset link sent! Check your email inbox.');
 }
 
-// ── AUTH TAB ───────────────────────────────────────────────
-function switchAuthTab(tab) {
-  document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
-  document.getElementById('register-form').style.display = tab === 'register' ? 'block' : 'none';
-  document.getElementById('tab-login').classList.toggle('active', tab === 'login');
-  document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+async function doLogout(){await db.auth.signOut();CU=CP=CI=null;isSA=false;showScreen('login');}
+
+// ══ INIT APP ═════════════════════════════════════════════════
+async function initApp(){
+  const{data:profile}=await db.from('user_profiles').select('*,institutions(*)').eq('id',CU.id).single();
+  CP=profile;CI=profile?.institutions||null;isSA=profile?.role==='super_admin';
+  aiKey=localStorage.getItem('sentinel_ai_key')||'';
+  if(!isSA&&(CI?.is_locked||CI?.subscription_status==='suspended')){showScreen('suspended');return;}
+  const instName=isSA?'T.LOP Group — Owner':(CI?.name||'My Institution');
+  document.getElementById('tb-ctx').textContent=instName;
+  document.getElementById('tb-ctx-sub').textContent=isSA?'Super Administrator':(CP?.role||'admin').replace('_',' ');
+  const rb=document.getElementById('tb-rb');
+  if(isSA){rb.textContent='👑 SUPER ADMIN';rb.className='tb-rb rb-super';}
+  else if(CP?.role==='admin'){rb.textContent='🏢 ADMIN';rb.className='tb-rb rb-admin';}
+  else{rb.textContent='👤 '+(CP?.role||'staff').toUpperCase().replace('_',' ');rb.className='tb-rb rb-staff';}
+  document.getElementById('super-nav').style.display=isSA?'block':'none';
+  document.getElementById('inst-nav').style.display=isSA?'none':'block';
+  const pb=document.getElementById('sb-plan-box');
+  pb.className='sb-plan '+(isSA?'sb-super':CP?.role==='staff'?'sb-staff-plan':'sb-inst');
+  document.getElementById('sb-role-lbl').style.color=isSA?'var(--gl)':CP?.role==='staff'?'var(--cyan)':'var(--il)';
+  document.getElementById('sb-role-lbl').textContent=isSA?'👑 SUPER ADMIN':CP?.role==='staff'?'👤 STAFF':'🏢 '+(CP?.role||'ADMIN').toUpperCase().replace('_',' ');
+  document.getElementById('sb-name').textContent=instName;
+  document.getElementById('sb-detail').textContent=isSA?'Full system access':(CI?.subscription_plan||'basic')+' plan';
+  // Hide add user for staff
+  const auBtn=document.getElementById('add-user-btn');if(auBtn)auBtn.style.display=CP?.role==='admin'?'inline-flex':'none';
+  document.getElementById('ai-status-text') && (document.getElementById('ai-status-text').textContent=aiKey?'✅ Configured':'⚠️ Not configured');
+  showScreen('app');startClock();
+  if(isSA){goPage('sa-dash');loadSADash();}
+  else{goPage('dash');loadDash();}
+  await logAction(CI?.id||null,CU.id,'LOGIN','User logged in');
 }
 
-// ── LOGIN ──────────────────────────────────────────────────
-async function doLogin() {
-  const email = document.getElementById('l-email').value.trim();
-  const pass = document.getElementById('l-pass').value.trim();
-  if (!email || !pass) { showLoginError('Email and password required'); return; }
-
-  const btn = document.getElementById('login-btn');
-  btn.disabled = true;
-  btn.innerHTML = '<span class="loader"></span> Logging in...';
-
-  const { data, error } = await db.auth.signInWithPassword({ email, password: pass });
-
-  if (error) {
-    showLoginError(error.message);
-    btn.disabled = false;
-    btn.innerHTML = '🛡️ Enter Sentinel';
-    return;
-  }
-
-  currentUser = data.user;
-  await loadUserInstitution();
-  showApp();
+// ══ NAVIGATION ═══════════════════════════════════════════════
+function goPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  const pg=document.getElementById('page-'+name);
+  const nb=document.getElementById('nb-'+name);
+  if(pg)pg.classList.add('active');
+  if(nb)nb.classList.add('active');
+  if(window.innerWidth<=720)document.getElementById('sidebar').classList.remove('open');
+  const map={'sa-inst':loadInst,'sa-pay':loadPay,'sa-users':loadSAUsers,'sa-sys-alerts':loadSASysAlerts,'sa-logs':loadLogs,'alerts':loadInstAlerts,'early':loadEarlyWarning,'stock':loadStock,'proc':loadProc,'reps':loadReports,'team':loadTeam,'profile':loadProfile};
+  if(map[name])map[name]();
 }
 
-// ── REGISTER ───────────────────────────────────────────────
-async function doRegister() {
-  const instName = document.getElementById('r-inst').value.trim();
-  const sector = document.getElementById('r-sector').value;
-  const fullName = document.getElementById('r-name').value.trim();
-  const email = document.getElementById('r-email').value.trim();
-  const pass = document.getElementById('r-pass').value.trim();
-
-  if (!instName || !fullName || !email || !pass) {
-    showRegError('All fields are required'); return;
-  }
-  if (pass.length < 6) { showRegError('Password must be at least 6 characters'); return; }
-
-  const btn = document.getElementById('reg-btn');
-  btn.disabled = true;
-  btn.innerHTML = '<span class="loader"></span> Registering...';
-
-  // 1. Create auth user
-  const { data: authData, error: authErr } = await db.auth.signUp({
-    email, password: pass,
-    options: { data: { full_name: fullName } }
-  });
-
-  if (authErr) {
-    showRegError(authErr.message);
-    btn.disabled = false; btn.innerHTML = 'Register Institution →'; return;
-  }
-
-  // 2. Create institution
-  const { data: instData, error: instErr } = await db
-    .from('institutions')
-    .insert({ name: instName, sector, created_by: authData.user.id })
-    .select().single();
-
-  if (instErr) {
-    showRegError('Failed to create institution: ' + instErr.message);
-    btn.disabled = false; btn.innerHTML = 'Register Institution →'; return;
-  }
-
-  // 3. Create user profile
-  await db.from('user_profiles').insert({
-    id: authData.user.id,
-    institution_id: instData.id,
-    full_name: fullName,
-    email,
-    role: 'admin'
-  });
-
-  currentUser = authData.user;
-  currentInstitution = instData;
-  toast('Institution registered! Welcome to Sentinel.');
-  showApp();
+// ══ RULE ENGINE ══════════════════════════════════════════════
+function runAlerts(items){
+  return(items||[]).map(item=>{
+    const q=item.quantity||0,r=item.reorder_level||10;
+    if(q===0)return{sev:'critical',title:`⛔ Out of Stock — ${item.name}`,detail:`${item.department||'General'} · 0 ${item.unit||'units'} remaining. Stockout.`,rec:'Order immediately from supplier. Check backup supplier.',item};
+    if(q<5&&q>0)return{sev:'critical',title:`🚨 Critical Low — ${item.name}`,detail:`${item.department||'General'} · Only ${q} ${item.unit||'units'} left. Critically low.`,rec:'Place emergency order today. Alert department head.',item};
+    if(q<r)return{sev:'high',title:`⚠️ Low Stock — ${item.name}`,detail:`${item.department||'General'} · ${q} ${item.unit||'units'} · Below reorder level of ${r}`,rec:'Place reorder within 2-3 days. Review consumption rate.',item};
+    return null;
+  }).filter(Boolean);
 }
 
-function showLoginError(msg) {
-  const el = document.getElementById('login-error');
-  el.textContent = msg; el.style.display = 'block';
-  setTimeout(() => el.style.display = 'none', 5000);
-}
-function showRegError(msg) {
-  const el = document.getElementById('reg-error');
-  el.textContent = msg; el.style.display = 'block';
-  setTimeout(() => el.style.display = 'none', 5000);
-}
-
-// ── LOGOUT ─────────────────────────────────────────────────
-async function doLogout() {
-  await db.auth.signOut();
-  currentUser = null; currentInstitution = null;
-  document.getElementById('app-screen').classList.remove('active');
-  document.getElementById('login-screen').classList.add('active');
-}
-
-// ── LOAD INSTITUTION ───────────────────────────────────────
-async function loadUserInstitution() {
-  const { data } = await db.from('user_profiles')
-    .select('*, institutions(*)')
-    .eq('id', currentUser.id)
-    .single();
-
-  if (data?.institutions) {
-    currentInstitution = data.institutions;
-    currentUser._profile = data;
-  }
-}
-
-// ── SHOW APP ───────────────────────────────────────────────
-function showApp() {
-  document.getElementById('login-screen').classList.remove('active');
-  document.getElementById('app-screen').classList.add('active');
-
-  const inst = currentInstitution;
-  const instName = inst?.name || 'My Institution';
-  const sector = inst?.sector || '—';
-
-  document.getElementById('tb-inst-name').textContent = instName;
-  document.getElementById('tb-inst-role').textContent = sector.charAt(0).toUpperCase() + sector.slice(1);
-  document.getElementById('sb-inst-name').textContent = instName;
-  document.getElementById('sb-sector').textContent = sector;
-  document.getElementById('billing-inst-name').textContent = instName;
-  document.getElementById('account-info').innerHTML = `
-    <div>👤 ${currentUser._profile?.full_name || currentUser.email}</div>
-    <div>📧 ${currentUser.email}</div>
-    <div>🏢 ${instName}</div>
-    <div>🏭 ${sector}</div>
-    <div>🔑 Role: ${currentUser._profile?.role || 'admin'}</div>`;
-
-  startClock();
-  loadDashboard();
-  loadAlerts();
-}
-
-// ── NAVIGATION ─────────────────────────────────────────────
-function goPage(name) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('page-' + name).classList.add('active');
-  const nb = document.getElementById('nav-' + name);
-  if (nb) nb.classList.add('active');
-  if (window.innerWidth <= 720) document.getElementById('sidebar').classList.remove('open');
-
-  if (name === 'stock') loadStock();
-  if (name === 'alerts') loadAlerts();
-  if (name === 'procurement') loadProcurement();
-  if (name === 'reports') loadReports();
-}
-
-// ── RULE ENGINE ─────────────────────────────────────────────
-function runStockAlerts(stockItems) {
-  const alerts = [];
-  for (const item of stockItems) {
-    if (item.quantity === 0) {
-      alerts.push({
-        title: `⛔ Out of Stock — ${item.name}`,
-        detail: `${item.department || 'General'} · 0 ${item.unit || 'units'} remaining · Stockout`,
-        severity: 'critical',
-        item
-      });
-    } else if (item.quantity < 5) {
-      alerts.push({
-        title: `🚨 Critical Low Stock — ${item.name}`,
-        detail: `${item.department || 'General'} · Only ${item.quantity} ${item.unit || 'units'} left · Reorder immediately`,
-        severity: 'critical',
-        item
-      });
-    } else if (item.quantity < (item.reorder_level || 10)) {
-      alerts.push({
-        title: `⚠️ Low Stock Alert — ${item.name}`,
-        detail: `${item.department || 'General'} · ${item.quantity} ${item.unit || 'units'} remaining · Below reorder level of ${item.reorder_level || 10}`,
-        severity: 'high',
-        item
-      });
+function runEarlyWarning(items){
+  const warnings=[];
+  for(const item of(items||[])){
+    const q=item.quantity||0;
+    const daily=item.daily_consumption||0;
+    const lead=item.lead_time_days||7;
+    const reorder=item.reorder_level||10;
+    if(daily>0){
+      const daysLeft=Math.round(q/daily);
+      if(daysLeft<=lead&&q>reorder){
+        warnings.push({type:'stockout',icon:'📦',title:`${item.name} stockout in ${daysLeft} days`,detail:`Current stock: ${q} ${item.unit||'units'}. Daily use: ${daily}/day. Lead time: ${lead} days. If not ordered now, stockout occurs before delivery arrives.`,days:daysLeft,financialRisk:Math.round(q*(item.unit_cost||0)*2),item});
+      }
+    }
+    if(q>0&&q<=reorder*2&&q>reorder){
+      warnings.push({type:'approaching',icon:'⚠️',title:`${item.name} approaching reorder level`,detail:`Currently ${q} ${item.unit||'units'}. Reorder at ${reorder}. Monitor closely.`,days:null,financialRisk:Math.round(reorder*(item.unit_cost||0)),item});
     }
   }
-  return alerts;
+  return warnings;
 }
 
-// ── DASHBOARD ──────────────────────────────────────────────
-async function loadDashboard() {
-  if (!currentInstitution) return;
-
-  // Load stock count
-  const { data: stockData } = await db.from('stock_items')
-    .select('*').eq('institution_id', currentInstitution.id);
-
-  const stockItems = stockData || [];
-  const alerts = runStockAlerts(stockItems);
-  const lowItems = stockItems.filter(s => s.quantity < (s.reorder_level || 10));
-
-  // Update stats
-  document.getElementById('stat-inst').textContent = currentInstitution.name?.split(' ')[0] || '—';
-  document.getElementById('stat-sector').textContent = currentInstitution.sector || '—';
-  document.getElementById('stat-stock').textContent = stockItems.length;
-  document.getElementById('stat-alerts').textContent = alerts.length;
-  document.getElementById('stat-alerts-note').textContent = alerts.length > 0 ? `${alerts.filter(a=>a.severity==='critical').length} critical` : 'All clear ✅';
-
-  // Update alert badge
-  const badge = document.getElementById('alert-badge');
-  if (alerts.length > 0) {
-    badge.style.display = 'inline-flex';
-    badge.textContent = alerts.length;
-  }
-
-  // Dashboard alerts preview
-  const dashAlerts = document.getElementById('dash-alerts-preview');
-  if (alerts.length === 0) {
-    dashAlerts.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">No alerts. All stock levels healthy.</div></div>';
-  } else {
-    dashAlerts.innerHTML = alerts.slice(0, 3).map(a => `
-      <div class="alert-item" style="${a.severity === 'high' ? 'background:rgba(245,158,11,0.06);border-color:rgba(245,158,11,0.2);' : ''}">
-        <div class="alert-icon">${a.severity === 'critical' ? '🚨' : '⚠️'}</div>
-        <div>
-          <div class="alert-title">${a.title}</div>
-          <div class="alert-detail">${a.detail}</div>
-        </div>
-      </div>`).join('');
-  }
-
-  // Low stock preview
-  const lowStock = document.getElementById('dash-low-stock');
-  if (lowItems.length === 0) {
-    lowStock.innerHTML = '<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-text">All items above reorder level.</div></div>';
-  } else {
-    lowStock.innerHTML = lowItems.slice(0, 5).map(item => {
-      const pct = Math.min(100, Math.round((item.quantity / (item.reorder_level || 10)) * 100));
-      const barColor = item.quantity === 0 ? 'var(--red)' : item.quantity < 5 ? 'var(--red)' : 'var(--amber)';
-      return `<div style="margin-bottom:12px;">
-        <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
-          <span style="font-size:12px;color:#bbb;">${item.name}</span>
-          <span style="font-size:12px;font-weight:700;color:${barColor};">${item.quantity} ${item.unit||'units'}</span>
-        </div>
-        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${barColor};"></div></div>
-      </div>`;
-    }).join('');
-  }
+// ══ SUPER ADMIN FUNCTIONS ════════════════════════════════════
+async function loadSADash(){
+  const[{data:insts},{data:users},{data:logs},{data:stock}]=await Promise.all([
+    db.from('institutions').select('*'),
+    db.from('user_profiles').select('*'),
+    db.from('activity_logs').select('*').order('created_at',{ascending:false}).limit(5),
+    db.from('stock_items').select('*')
+  ]);
+  const active=(insts||[]).filter(i=>!i.is_locked&&i.subscription_status!=='suspended').length;
+  const susp=(insts||[]).filter(i=>i.is_locked||i.subscription_status==='suspended').length;
+  const allAlerts=runAlerts(stock||[]).length;
+  const pp={basic:3000,pro:10000,enterprise:30000};
+  const rev=(insts||[]).filter(i=>!i.is_locked).reduce((s,i)=>s+(pp[i.subscription_plan]||3000),0);
+  document.getElementById('sa-stats').innerHTML=`
+    <div class="sc" style="--sc:var(--gl);"><div class="sc-v" style="color:var(--gl);">${(insts||[]).length}</div><div class="sc-l">Institutions</div></div>
+    <div class="sc" style="--sc:var(--green);"><div class="sc-v" style="color:var(--green);">${active}</div><div class="sc-l">Active</div></div>
+    <div class="sc" style="--sc:var(--red);"><div class="sc-v" style="color:var(--red);">${susp}</div><div class="sc-l">Suspended</div></div>
+    <div class="sc" style="--sc:var(--amber);"><div class="sc-v" style="color:var(--amber);">${(users||[]).length}</div><div class="sc-l">Total Users</div></div>
+    <div class="sc" style="--sc:var(--il);"><div class="sc-v" style="color:var(--il);">${allAlerts}</div><div class="sc-l">Stock Alerts</div></div>
+    <div class="sc" style="--sc:var(--gold);"><div class="sc-v" style="color:var(--gl);">${fmtK(rev)}</div><div class="sc-l">Monthly Revenue</div></div>`;
+  document.getElementById('inst-badge').textContent=(insts||[]).length;
+  const today=new Date();
+  const dueSoon=(insts||[]).filter(i=>{if(!i.next_payment_date)return false;const d=new Date(i.next_payment_date);const diff=(d-today)/(1000*60*60*24);return diff<=7&&diff>=0;});
+  const overdue=(insts||[]).filter(i=>{if(!i.next_payment_date)return false;const d=new Date(i.next_payment_date);return d<today&&!i.is_locked;});
+  document.getElementById('sa-pay-alerts').innerHTML=[...overdue.map(i=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);"><div><div style="font-size:13px;font-weight:700;color:#fff;">${i.name}</div><div style="font-size:11px;color:var(--muted);">Overdue: ${i.next_payment_date}</div></div><div class="badge b-red">OVERDUE</div></div>`),...dueSoon.map(i=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);"><div><div style="font-size:13px;font-weight:700;color:#fff;">${i.name}</div><div style="font-size:11px;color:var(--muted);">Due: ${i.next_payment_date}</div></div><div class="badge b-amber">DUE SOON</div></div>`)].join('')||'<div class="empty-state" style="padding:16px;"><div class="empty-icon" style="font-size:24px;">✅</div><div class="empty-text">No payment issues this week</div></div>';
+  document.getElementById('sa-recent').innerHTML=(logs||[]).map(l=>`<div class="log-item"><div class="log-dot"></div><div><div class="log-text">${l.action}</div><div class="log-time">${new Date(l.created_at).toLocaleString('en-ZM')}</div></div></div>`).join('')||'<div class="empty-state" style="padding:16px;"><div class="empty-text">No activity yet</div></div>';
+  const icons={hospital:'🏥',school:'🎓',ngo:'🤝',company:'🏭',government:'🏛️',mining:'⛏️',factory:'🏗️',logistics:'🚛'};
+  const pp2={basic:'K3,000',pro:'K10,000',enterprise:'K30,000'};
+  document.getElementById('sa-quick-table').innerHTML=(insts||[]).map(i=>{const locked=i.is_locked||i.subscription_status==='suspended';return`<tr><td><strong style="color:#fff;">${icons[i.sector]||'🏢'} ${i.name}</strong></td><td style="text-transform:capitalize;">${i.sector}</td><td><div class="badge b-indigo">${(i.subscription_plan||'basic').toUpperCase()}</div></td><td><div class="badge ${locked?'b-red':'b-green'}">${locked?'SUSPENDED':'ACTIVE'}</div></td><td style="color:${new Date(i.next_payment_date)<today?'var(--red)':'var(--amber)'};">${i.next_payment_date||'—'}</td><td style="display:flex;gap:4px;">${locked?`<button class="btn btn-success btn-sm" onclick="toggleLock('${i.id}',false)">Unlock</button>`:`<button class="btn btn-danger btn-sm" onclick="toggleLock('${i.id}',true)">Suspend</button>`}<button class="btn btn-sm btn-outline" onclick="setPayDate('${i.id}','${i.name}')">📅</button></td></tr>`;}).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--muted);">No institutions</td></tr>';
+  document.getElementById('sa-system-info') && (document.getElementById('sa-system-info').innerHTML=`<div>Total institutions: <strong style="color:#fff;">${(insts||[]).length}</strong></div><div>Total users: <strong style="color:#fff;">${(users||[]).length}</strong></div><div>Total stock items: <strong style="color:#fff;">${(stock||[]).length}</strong></div><div>System alerts: <strong style="color:var(--red);">${allAlerts}</strong></div><div>Monthly revenue: <strong style="color:var(--gl);">${fmtK(rev)}</strong></div>`);
 }
 
-// ── ALERTS PAGE ────────────────────────────────────────────
-async function loadAlerts() {
-  if (!currentInstitution) return;
-  document.getElementById('alerts-list').innerHTML = '<div class="empty-state"><div class="loader"></div></div>';
-
-  const { data: stockData } = await db.from('stock_items')
-    .select('*').eq('institution_id', currentInstitution.id);
-
-  const alerts = runStockAlerts(stockData || []);
-  const badge = document.getElementById('alert-badge');
-  const countBadge = document.getElementById('alerts-count-badge');
-
-  if (alerts.length === 0) {
-    countBadge.textContent = '0 ACTIVE';
-    badge.style.display = 'none';
-    document.getElementById('alerts-list').innerHTML = `
-      <div class="empty-state">
-        <div class="empty-icon">✅</div>
-        <div class="empty-text">No active alerts. All stock levels are healthy.</div>
-      </div>`;
-    return;
-  }
-
-  badge.style.display = 'inline-flex';
-  badge.textContent = alerts.length;
-  countBadge.textContent = alerts.length + ' ACTIVE';
-
-  document.getElementById('alerts-list').innerHTML = alerts.map(a => `
-    <div class="alert-item" style="${a.severity === 'high' ? 'background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);' : ''}">
-      <div class="alert-icon" style="font-size:22px;">${a.severity === 'critical' ? '🚨' : '⚠️'}</div>
+async function loadInst(){
+  const{data:insts}=await db.from('institutions').select('*').order('created_at',{ascending:false});
+  const icons={hospital:'🏥',school:'🎓',ngo:'🤝',company:'🏭',government:'🏛️',mining:'⛏️',factory:'🏗️',logistics:'🚛'};
+  const pp={basic:'K3,000',pro:'K10,000',enterprise:'K30,000'};
+  const today=new Date();
+  document.getElementById('inst-list').innerHTML=(insts||[]).length?(insts||[]).map(inst=>`
+    <div class="inst-card">
+      <div style="width:38px;height:38px;border-radius:10px;background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">${icons[inst.sector]||'🏢'}</div>
       <div style="flex:1;">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-          <div class="alert-title">${a.title}</div>
-          <div class="badge ${a.severity === 'critical' ? 'b-red' : 'b-amber'}">${a.severity.toUpperCase()}</div>
+        <div style="font-size:13px;font-weight:700;color:#fff;">${inst.name}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:1px;">${inst.sector} · ${inst.province||'—'} · ${pp[inst.subscription_plan]||'K3,000'}/mo · Next: ${inst.next_payment_date||'Not set'}</div>
+        <div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap;">
+          <div class="badge ${inst.is_locked||inst.subscription_status==='suspended'?'b-red':'b-green'}">${inst.is_locked?'LOCKED':inst.subscription_status==='suspended'?'SUSPENDED':'ACTIVE'}</div>
+          <div class="badge b-indigo">${(inst.subscription_plan||'basic').toUpperCase()}</div>
+          ${inst.next_payment_date&&new Date(inst.next_payment_date)<today&&!inst.is_locked?'<div class="badge b-red">OVERDUE</div>':''}
         </div>
-        <div class="alert-detail">${a.detail}</div>
-        <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;">
-          <button class="btn btn-sm" style="background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.2);color:var(--il);" onclick="goPage('stock')">→ View Stock</button>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+        ${inst.is_locked?`<button class="btn btn-success btn-sm" onclick="toggleLock('${inst.id}',false)">✅ Unlock</button>`:`<button class="btn btn-danger btn-sm" onclick="toggleLock('${inst.id}',true)">🔒 Suspend</button>`}
+        <button class="btn btn-sm btn-outline" onclick="setPayDate('${inst.id}','${inst.name}')">📅 Pay Date</button>
+        <button class="btn btn-sm btn-cyan" onclick="upgradePlan('${inst.id}','${inst.name}','${inst.subscription_plan}')">⬆️ Plan</button>
+        <button class="btn btn-danger btn-sm" onclick="delInst('${inst.id}','${inst.name}')">🗑️</button>
+      </div>
+    </div>`).join('')
+    :'<div class="empty-state"><div class="empty-icon">🏢</div><div class="empty-text">No institutions yet. Create the first one.</div></div>';
+}
+
+async function toggleLock(id,lock){await db.from('institutions').update({is_locked:lock,subscription_status:lock?'suspended':'active'}).eq('id',id);toast(lock?'Institution suspended':'Institution reactivated');await logAction(null,CU.id,lock?'INST_SUSPENDED':'INST_REACTIVATED','ID:'+id);loadInst();loadSADash();}
+async function delInst(id,name){if(!confirm('Delete "'+name+'"? This permanently deletes all their data.'))return;await db.from('institutions').delete().eq('id',id);toast('Deleted: '+name);await logAction(null,CU.id,'INST_DELETED','Deleted: '+name);loadInst();loadSADash();}
+async function setPayDate(id,name){const d=prompt('Set next payment date for '+name+'\nFormat: YYYY-MM-DD (e.g. 2026-05-10):');if(!d)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){toast('Invalid date format. Use YYYY-MM-DD','err');return;}await db.from('institutions').update({next_payment_date:d}).eq('id',id);toast('Payment date updated');loadInst();loadSADash();}
+async function upgradePlan(id,name,current){const plans=['basic','pro','enterprise'];const labels={'basic':'Basic (K3,000)','pro':'Professional (K10,000)','enterprise':'Enterprise (K30,000)'};const newPlan=prompt(`Change plan for ${name}\nCurrent: ${current}\n\nType one of:\n- basic\n- pro\n- enterprise`);if(!newPlan||!plans.includes(newPlan)){toast('Invalid plan name','err');return;}await db.from('institutions').update({subscription_plan:newPlan}).eq('id',id);toast('Plan updated to: '+newPlan);loadInst();}
+
+async function createInstitution(){
+  const name=document.getElementById('ci-name').value.trim();
+  const sector=document.getElementById('ci-sector').value;
+  const plan=document.getElementById('ci-plan').value;
+  const province=document.getElementById('ci-province').value;
+  const phone=document.getElementById('ci-phone').value.trim();
+  const date=document.getElementById('ci-date').value;
+  if(!name){toast('Institution name required','err');return;}
+  const btn=document.getElementById('ci-btn');btn.disabled=true;btn.innerHTML='<span class="loader"></span>Creating...';
+  const{data:inst,error}=await db.from('institutions').insert({name,sector,province,contact_phone:phone,subscription_plan:plan,subscription_status:'active',next_payment_date:date||new Date(Date.now()+30*24*60*60*1000).toISOString().split('T')[0],created_by:CU.id}).select().single();
+  btn.disabled=false;btn.innerHTML='Create Institution →';
+  if(error){toast('Error: '+error.message,'err');return;}
+  await logAction(inst.id,CU.id,'INST_CREATED','Created: '+name);
+  toast('Institution created: '+name);closeAllModals();
+  document.getElementById('ci-name').value='';document.getElementById('ci-phone').value='';
+  loadInst();loadSADash();
+}
+
+async function loadPay(){
+  const{data:insts}=await db.from('institutions').select('*').order('next_payment_date',{ascending:true,nullsFirst:false});
+  const today=new Date();
+  const pp={basic:'K3,000',pro:'K10,000',enterprise:'K30,000'};
+  const rows=(insts||[]).map(i=>{
+    const due=i.next_payment_date?new Date(i.next_payment_date):null;
+    const diff=due?Math.round((due-today)/(1000*60*60*24)):null;
+    const sc=i.is_locked?'b-red':!due?'b-muted':diff<0?'b-red':diff<=7?'b-amber':'b-green';
+    const st=i.is_locked?'LOCKED':!due?'NO DATE':diff<0?Math.abs(diff)+'d OVERDUE':diff===0?'DUE TODAY':diff+'d left';
+    return`<tr><td><strong style="color:#fff;">${i.name}</strong></td><td>${i.province||'—'}</td><td><div class="badge b-indigo">${(i.subscription_plan||'basic').toUpperCase()}</div></td><td style="color:var(--gl);font-weight:700;">${pp[i.subscription_plan]||'K3,000'}/mo</td><td>${i.next_payment_date||'—'}</td><td><div class="badge ${sc}">${st}</div></td><td style="display:flex;gap:4px;flex-wrap:wrap;">${i.is_locked?`<button class="btn btn-success btn-sm" onclick="toggleLock('${i.id}',false)">Unlock</button>`:`<button class="btn btn-danger btn-sm" onclick="toggleLock('${i.id}',true)">Suspend</button>`}<button class="btn btn-sm btn-outline" onclick="setPayDate('${i.id}','${i.name}')">📅 Update</button></td></tr>`;
+  }).join('');
+  document.getElementById('pay-list').innerHTML=`<div class="card" style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Institution</th><th>Province</th><th>Plan</th><th>Monthly</th><th>Due Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows||'<tr><td colspan="7" style="text-align:center;color:var(--muted);">No institutions</td></tr>'}</tbody></table></div>`;
+}
+
+async function loadSAUsers(){
+  const{data:users}=await db.from('user_profiles').select('*,institutions(name)').order('created_at',{ascending:false});
+  document.getElementById('users-tbody').innerHTML=(users||[]).map(u=>`<tr><td><strong style="color:#fff;">${u.full_name||'—'}</strong></td><td>${u.email||'—'}</td><td><div class="badge ${u.role==='super_admin'?'b-gold':u.role==='admin'?'b-indigo':u.role==='staff'?'b-muted':'b-cyan'}">${(u.role||'staff').toUpperCase().replace('_',' ')}</div></td><td>${u.institutions?.name||'—'}</td><td><div class="badge ${u.is_active?'b-green':'b-red'}">${u.is_active?'ACTIVE':'INACTIVE'}</div></td><td style="color:var(--muted);">${u.created_at?fmtDate(u.created_at):'—'}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--muted);">No users</td></tr>';
+}
+
+async function loadSASysAlerts(){
+  const{data:stock}=await db.from('stock_items').select('*,institutions(name)');
+  const alerts=runAlerts(stock||[]);
+  document.getElementById('sa-alerts-list').innerHTML=alerts.length?alerts.map(a=>`<div class="alert-item ${a.sev==='critical'?'alert-critical':'alert-high'}"><div style="font-size:20px;">${a.sev==='critical'?'🚨':'⚠️'}</div><div style="flex:1;"><div style="font-size:13px;font-weight:700;color:#fff;">${a.title}</div><div style="font-size:11px;color:var(--muted);">${a.detail}</div><div style="font-size:11px;color:var(--il);margin-top:3px;">📍 ${a.item.institutions?.name||'Unknown institution'}</div></div><div class="badge ${a.sev==='critical'?'b-red':'b-amber'}" style="margin-left:auto;">${a.sev.toUpperCase()}</div></div>`).join(''):'<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">No system alerts across all institutions</div></div>';
+}
+
+async function loadLogs(){
+  const{data:logs}=await db.from('activity_logs').select('*,user_profiles(full_name,email),institutions(name)').order('created_at',{ascending:false}).limit(200);
+  document.getElementById('audit-list').innerHTML=(logs||[]).length?(logs||[]).map(l=>`<div class="log-item"><div class="log-dot"></div><div><div class="log-text"><strong style="color:#fff;">${l.action}</strong>${l.details?' — '+l.details:''}</div><div class="log-time">${l.user_profiles?.full_name||l.user_profiles?.email||'System'} · ${l.institutions?.name||'System'} · ${new Date(l.created_at).toLocaleString('en-ZM')}</div></div></div>`).join(''):'<div class="empty-state"><div class="empty-text">No activity logged yet</div></div>';
+}
+
+// ══ AI KEY ═══════════════════════════════════════════════════
+function saveAiKey(){const k=document.getElementById('ai-key-input').value.trim();if(!k){toast('Enter API key','err');return;}aiKey=k;localStorage.setItem('sentinel_ai_key',k);toast('AI Intelligence enabled!');closeAllModals();document.getElementById('ai-status-text') && (document.getElementById('ai-status-text').textContent='✅ Configured');}
+function clearAiKey(){aiKey='';localStorage.removeItem('sentinel_ai_key');toast('AI key removed');document.getElementById('ai-status-text') && (document.getElementById('ai-status-text').textContent='⚠️ Not configured');}
+
+async function getAIExplanation(alertTitle,alertDetail,recommendation){
+  if(!aiKey)return'AI not configured. Click Settings → Configure AI to enable explanations.';
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':aiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:300,system:'You are T.LOP Sentinel AI for Zambian institutions. Provide a 3-sentence executive explanation: why this alert is serious, the most likely root cause, and the single most important action. Be direct and financial in language.',messages:[{role:'user',content:`Alert: ${alertTitle}\nDetails: ${alertDetail}\nRecommended action: ${recommendation}`}]})});
+    const data=await res.json();
+    return data.content?.[0]?.text||'AI explanation unavailable.';
+  }catch(e){return'AI service unavailable. Core rule-based analysis above is fully accurate.';}
+}
+
+// ══ INSTITUTION FUNCTIONS ════════════════════════════════════
+async function loadDash(){
+  if(!CI)return;
+  const[{data:stock},{data:proc},{data:team}]=await Promise.all([
+    db.from('stock_items').select('*').eq('institution_id',CI.id),
+    db.from('procurement_records').select('*').eq('institution_id',CI.id),
+    db.from('user_profiles').select('*').eq('institution_id',CI.id)
+  ]);
+  const alerts=runAlerts(stock||[]);
+  const low=(stock||[]).filter(s=>s.quantity<(s.reorder_level||10));
+  const totalVal=(stock||[]).reduce((s,i)=>s+(i.quantity*(i.unit_cost||0)),0);
+  document.getElementById('ds-inst').textContent=CI.name?.split(' ')[0]||'—';
+  document.getElementById('ds-sector').textContent=CI.sector||'—';
+  document.getElementById('ds-stock').textContent=(stock||[]).length;
+  document.getElementById('ds-stock-val').textContent='Value: '+fmtK(totalVal);
+  document.getElementById('ds-alerts').textContent=alerts.length;
+  document.getElementById('ds-anote').textContent=alerts.length>0?`${alerts.filter(a=>a.sev==='critical').length} critical`:'All clear ✅';
+  document.getElementById('ds-plan').textContent=(CI.subscription_plan||'basic')+' plan';
+  document.getElementById('ds-proc').textContent=(proc||[]).length;
+  document.getElementById('ds-team').textContent=(team||[]).length;
+  const ab=document.getElementById('alert-badge');
+  if(alerts.length>0){ab.style.display='inline';ab.textContent=alerts.length;}else{ab.style.display='none';}
+  // Billing notification
+  const notifArea=document.getElementById('dash-notif-area');
+  if(CI.next_payment_date){
+    const due=new Date(CI.next_payment_date);
+    const diff=Math.round((due-new Date())/(1000*60*60*24));
+    if(diff<0&&!CI.is_locked){notifArea.innerHTML=`<div class="notif-banner"><div style="font-size:18px;">⚠️</div><div>Your subscription payment is <strong style="color:#fff;">overdue</strong>. Contact T.LOP Group to avoid suspension. <a href="https://wa.me/260979508886" target="_blank" style="color:var(--gl);">WhatsApp now →</a></div></div>`;}
+    else if(diff<=7){notifArea.innerHTML=`<div class="notif-banner"><div style="font-size:18px;">💳</div><div>Subscription payment due in <strong style="color:#fff;">${diff} day${diff===1?'':'s'}</strong> (${CI.next_payment_date}). <a href="javascript:goPage('billing')" style="color:var(--gl);">View billing →</a></div></div>`;}
+    else{notifArea.innerHTML='';}
+  }
+  // Alerts preview
+  document.getElementById('dash-alerts').innerHTML=alerts.length?alerts.slice(0,3).map(a=>`<div class="alert-item ${a.sev==='critical'?'alert-critical':'alert-high'}"><div style="font-size:17px;">${a.sev==='critical'?'🚨':'⚠️'}</div><div><div style="font-size:13px;font-weight:700;color:#fff;">${a.title}</div><div style="font-size:11px;color:var(--muted);">${a.detail}</div></div></div>`).join('')+'<div style="margin-top:8px;"><button class="btn btn-sm btn-outline" onclick="goPage(\'alerts\')">View all alerts →</button></div>'
+    :'<div class="empty-state" style="padding:16px;"><div class="empty-icon" style="font-size:24px;">✅</div><div class="empty-text">No alerts. All healthy.</div></div>';
+  // Low stock
+  document.getElementById('dash-low').innerHTML=low.length?low.slice(0,5).map(item=>{const pct=Math.min(100,Math.round((item.quantity/(item.reorder_level||10))*100));const c=item.quantity===0?'var(--red)':item.quantity<5?'var(--red)':'var(--amber)';return`<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;margin-bottom:2px;"><span style="font-size:12px;color:#bbb;">${item.name}</span><span style="font-size:12px;font-weight:700;color:${c};">${item.quantity} ${item.unit||''}</span></div><div class="progress"><div class="pf" style="width:${pct}%;background:${c};"></div></div></div>`;}).join(''):'<div class="empty-state" style="padding:16px;"><div class="empty-icon" style="font-size:24px;">📦</div><div class="empty-text">All items healthy</div></div>';
+  // Early warning snapshot
+  const ew=runEarlyWarning(stock||[]);
+  document.getElementById('dash-ew').innerHTML=ew.length?ew.slice(0,2).map(w=>`<div style="display:flex;gap:10px;background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.15);border-radius:9px;padding:10px 12px;margin-bottom:7px;"><div style="font-size:16px;">${w.icon}</div><div style="flex:1;"><div style="font-size:12px;font-weight:700;color:#fff;">${w.title}</div><div style="font-size:11px;color:var(--muted);">${w.days?w.days+' days remaining':'Approaching threshold'}</div></div></div>`).join('')+'<button class="btn btn-sm btn-outline" onclick="goPage(\'early\')" style="margin-top:4px;">Full early warning report →</button>'
+    :'<div style="font-size:12px;color:var(--green);">✅ No early warning signals detected.</div>';
+}
+
+async function loadInstAlerts(){
+  if(!CI)return;
+  const{data:stock}=await db.from('stock_items').select('*').eq('institution_id',CI.id);
+  const alerts=runAlerts(stock||[]);
+  const ab=document.getElementById('alert-badge');const ac=document.getElementById('alerts-count');
+  if(ac)ac.textContent=alerts.length+' ACTIVE';
+  if(alerts.length>0){ab.style.display='inline';ab.textContent=alerts.length;}else{ab.style.display='none';}
+  document.getElementById('inst-alerts-list').innerHTML=alerts.length?alerts.map((a,idx)=>`
+    <div class="alert-item ${a.sev==='critical'?'alert-critical':'alert-high'}" style="flex-direction:column;">
+      <div style="display:flex;align-items:flex-start;gap:11px;width:100%;">
+        <div style="font-size:20px;">${a.sev==='critical'?'🚨':'⚠️'}</div>
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:3px;"><div style="font-size:13px;font-weight:700;color:#fff;">${a.title}</div><div class="badge ${a.sev==='critical'?'b-red':'b-amber'}">${a.sev.toUpperCase()}</div></div>
+          <div style="font-size:12px;color:var(--muted);">${a.detail}</div>
+          <div style="font-size:12px;color:#ccc;margin-top:4px;"><strong style="color:#fff;">Recommended:</strong> ${a.rec}</div>
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline" onclick="goPage('stock')">→ Manage Stock</button>
+            <button class="btn-ai" onclick="showAiExplain(${idx},'${encodeURIComponent(a.title)}','${encodeURIComponent(a.detail)}','${encodeURIComponent(a.rec)}')">🤖 AI Explain</button>
+          </div>
         </div>
+      </div>
+      <div class="ai-exp" id="ai-exp-${idx}"><div class="ai-exp-lbl">🤖 AI Intelligence Layer</div><div class="ai-exp-body" id="ai-exp-body-${idx}"><span class="td-anim"></span><span class="td-anim"></span><span class="td-anim"></span></div></div>
+    </div>`).join('')
+    :'<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">No alerts. All stock levels healthy.</div></div>';
+}
+
+async function showAiExplain(idx,title,detail,rec){
+  const exp=document.getElementById('ai-exp-'+idx);
+  const body=document.getElementById('ai-exp-body-'+idx);
+  exp.classList.add('visible');
+  body.innerHTML='<span class="td-anim"></span><span class="td-anim"></span><span class="td-anim"></span> Analyzing...';
+  const explanation=await getAIExplanation(decodeURIComponent(title),decodeURIComponent(detail),decodeURIComponent(rec));
+  body.innerHTML=explanation;
+}
+
+async function loadEarlyWarning(){
+  if(!CI)return;
+  const{data:stock}=await db.from('stock_items').select('*').eq('institution_id',CI.id);
+  const warnings=runEarlyWarning(stock||[]);
+  const container=document.getElementById('early-warning-content');
+  if(!warnings.length){container.innerHTML='<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">No early warning signals detected. All stock levels are healthy.</div></div>';return;}
+  container.innerHTML=warnings.map(w=>`
+    <div class="ew-card">
+      <div class="ew-hdr"><div class="ew-icon">${w.icon}</div><div class="ew-title">${w.title}</div>${w.days?`<div class="ew-days">${w.days} DAYS</div>`:''}</div>
+      <div class="ew-body">
+        <div class="ew-detail">${w.detail}</div>
+        <div class="ew-proj"><div class="ew-proj-lbl">Estimated financial risk if not addressed:</div><div class="ew-proj-val">${fmtK(w.financialRisk)}</div></div>
       </div>
     </div>`).join('');
 }
 
-// ── STOCK ──────────────────────────────────────────────────
-let stockFormVisible = false;
-function toggleStockForm() {
-  stockFormVisible = !stockFormVisible;
-  document.getElementById('stock-form-card').style.display = stockFormVisible ? 'block' : 'none';
+// ── STOCK ────────────────────────────────────────────────────
+let sfOpen=false;
+function toggleStockForm(){sfOpen=!sfOpen;document.getElementById('stock-form').style.display=sfOpen?'block':'none';}
+
+async function saveStock(){
+  const name=document.getElementById('si-name').value.trim();
+  const qty=parseFloat(document.getElementById('si-qty').value)||0;
+  if(!name){toast('Item name required','err');return;}
+  const btn=document.getElementById('save-stock-btn');btn.disabled=true;btn.innerHTML='<span class="loader"></span>Saving...';
+  const{error}=await db.from('stock_items').insert({institution_id:CI.id,name,category:document.getElementById('si-cat').value,department:document.getElementById('si-dept').value||null,quantity:qty,unit:document.getElementById('si-unit').value||null,unit_cost:parseFloat(document.getElementById('si-cost').value)||null,supplier:document.getElementById('si-supplier').value||null,reorder_level:parseInt(document.getElementById('si-reorder').value)||10,daily_consumption:parseFloat(document.getElementById('si-daily').value)||null,lead_time_days:parseInt(document.getElementById('si-lead').value)||7,added_by:CU.id});
+  btn.disabled=false;btn.innerHTML='💾 Save Item';
+  if(error){toast('Error: '+error.message,'err');return;}
+  if(qty<(parseInt(document.getElementById('si-reorder').value)||10))toast('⚠️ Item saved — stock is below reorder level','warn');else toast('Stock item saved!');
+  await logAction(CI.id,CU.id,'STOCK_ADDED','Added: '+name+' qty:'+qty);
+  ['si-name','si-dept','si-unit','si-cost','si-supplier','si-daily'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('si-qty').value='';document.getElementById('si-reorder').value='10';document.getElementById('si-lead').value='7';
+  toggleStockForm();loadStock();loadDash();
 }
 
-async function saveStockItem() {
-  const name = document.getElementById('si-name').value.trim();
-  const qty = parseFloat(document.getElementById('si-qty').value) || 0;
-  if (!name) { toast('Item name is required', 'err'); return; }
-
-  const btn = document.getElementById('save-stock-btn');
-  btn.disabled = true; btn.innerHTML = '<span class="loader"></span> Saving...';
-
-  const { error } = await db.from('stock_items').insert({
-    institution_id: currentInstitution.id,
-    name,
-    category: document.getElementById('si-cat').value,
-    department: document.getElementById('si-dept').value.trim() || null,
-    quantity: qty,
-    unit: document.getElementById('si-unit').value.trim() || null,
-    unit_cost: parseFloat(document.getElementById('si-cost').value) || null,
-    supplier: document.getElementById('si-supplier').value.trim() || null,
-    reorder_level: parseInt(document.getElementById('si-reorder').value) || 10,
-    added_by: currentUser.id
-  });
-
-  btn.disabled = false; btn.innerHTML = '💾 Save Item';
-
-  if (error) { toast('Failed to save: ' + error.message, 'err'); return; }
-
-  // Auto-generate alert if needed
-  if (qty < 10) toast(`⚠️ Item saved with low stock warning — qty ${qty} is below reorder level`, 'warn');
-  else toast('Stock item saved!');
-
-  // Clear form
-  ['si-name','si-dept','si-unit','si-cost','si-supplier'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('si-qty').value = '';
-  document.getElementById('si-reorder').value = '10';
-
-  toggleStockForm();
-  loadStock();
-  loadDashboard();
-}
-
-async function loadStock() {
-  if (!currentInstitution) return;
-  document.getElementById('stock-list').innerHTML = '<div class="empty-state"><div class="loader"></div></div>';
-
-  const { data, error } = await db.from('stock_items')
-    .select('*')
-    .eq('institution_id', currentInstitution.id)
-    .order('created_at', { ascending: false });
-
-  const items = data || [];
-  document.getElementById('stock-total-count').textContent = items.length;
-
-  if (items.length === 0) {
-    document.getElementById('stock-list').innerHTML = `
-      <div class="empty-state">
-        <div class="empty-icon">📦</div>
-        <div class="empty-text">No stock items yet. Click "+ Add Item" to get started.</div>
-      </div>`;
-    return;
-  }
-
-  const rows = items.map(item => {
-    const isLow = item.quantity < (item.reorder_level || 10);
-    const isOut = item.quantity === 0;
-    const isCritical = item.quantity < 5 && item.quantity > 0;
-    let statusBadge = '<div class="badge b-green">Normal</div>';
-    if (isOut) statusBadge = '<div class="badge b-red">Out of Stock</div>';
-    else if (isCritical) statusBadge = '<div class="badge b-red">Critical</div>';
-    else if (isLow) statusBadge = '<div class="badge b-amber">Low Stock</div>';
-
-    return `<tr>
-      <td><strong style="color:#fff;">${item.name}</strong></td>
-      <td style="text-transform:capitalize;">${item.category || '—'}</td>
-      <td>${item.department || '—'}</td>
-      <td style="color:${isLow ? (isOut ? 'var(--red)' : 'var(--amber)') : '#fff'};font-weight:700;">${item.quantity} ${item.unit || 'units'}</td>
-      <td>${item.reorder_level || 10}</td>
-      <td>${item.supplier || '—'}</td>
-      <td>${item.unit_cost ? 'K' + Number(item.unit_cost).toLocaleString() : '—'}</td>
-      <td>${statusBadge}</td>
-      <td>
-        <button class="btn btn-sm btn-danger" onclick="deleteStock('${item.id}')">Delete</button>
-      </td>
-    </tr>`;
+async function loadStock(){
+  if(!CI)return;
+  const{data:items}=await db.from('stock_items').select('*').eq('institution_id',CI.id).order('created_at',{ascending:false});
+  const totalVal=(items||[]).reduce((s,i)=>s+(i.quantity*(i.unit_cost||0)),0);
+  document.getElementById('stock-count-lbl').textContent=`${(items||[]).length} items · Total value: ${fmtK(totalVal)}`;
+  if(!(items||[]).length){document.getElementById('stock-list').innerHTML='<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-text">No items. Click "+ Add Item".</div></div>';return;}
+  const rows=(items||[]).map(item=>{
+    const isL=item.quantity<(item.reorder_level||10),isO=item.quantity===0,isC=item.quantity>0&&item.quantity<5;
+    let sb='<div class="badge b-green">Normal</div>';
+    if(isO)sb='<div class="badge b-red">Out of Stock</div>';
+    else if(isC)sb='<div class="badge b-red">Critical</div>';
+    else if(isL)sb='<div class="badge b-amber">Low Stock</div>';
+    const pct=Math.min(100,Math.round((item.quantity/(item.reorder_level||10))*100));
+    const c=isO?'var(--red)':isC?'var(--red)':isL?'var(--amber)':'var(--green)';
+    return`<tr><td><strong style="color:#fff;">${item.name}</strong></td><td style="text-transform:capitalize;">${item.category||'—'}</td><td>${item.department||'—'}</td><td style="min-width:100px;"><div style="display:flex;justify-content:space-between;"><span style="color:${c};font-weight:700;">${item.quantity} ${item.unit||'units'}</span></div><div class="progress"><div class="pf" style="width:${pct}%;background:${c};"></div></div></td><td>${item.reorder_level||10}</td><td>${item.supplier||'—'}</td><td>${item.daily_consumption?item.daily_consumption+'/day':'—'}</td><td>${item.unit_cost?fmtK(item.unit_cost):'—'}</td><td>${sb}</td><td style="display:flex;gap:4px;"><button class="btn btn-sm btn-outline" onclick="updateQty('${item.id}','${item.name}',${item.quantity})">✏️</button><button class="btn btn-danger btn-sm" onclick="delStock('${item.id}')">🗑️</button></td></tr>`;
   }).join('');
-
-  document.getElementById('stock-list').innerHTML = `
-    <div class="table-wrap">
-    <table class="data-table">
-      <thead><tr><th>Item</th><th>Category</th><th>Department</th><th>Quantity</th><th>Reorder At</th><th>Supplier</th><th>Unit Cost</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    </div>`;
+  document.getElementById('stock-list').innerHTML=`<table class="tbl"><thead><tr><th>Item</th><th>Category</th><th>Dept</th><th>Qty / Status</th><th>Reorder At</th><th>Supplier</th><th>Daily Use</th><th>Unit Cost</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
-async function deleteStock(id) {
-  if (!confirm('Delete this stock item?')) return;
-  const { error } = await db.from('stock_items').delete().eq('id', id).eq('institution_id', currentInstitution.id);
-  if (error) { toast('Delete failed: ' + error.message, 'err'); return; }
-  toast('Item deleted');
-  loadStock();
-  loadDashboard();
+async function updateQty(id,name,current){const newQty=prompt(`Update quantity for "${name}"\nCurrent: ${current}\n\nEnter new quantity:`);if(newQty===null)return;const q=parseFloat(newQty);if(isNaN(q)||q<0){toast('Invalid quantity','err');return;}await db.from('stock_items').update({quantity:q}).eq('id',id);toast('Quantity updated to '+q);await logAction(CI.id,CU.id,'STOCK_UPDATED',name+': '+current+'→'+q);loadStock();loadDash();}
+async function delStock(id){if(!confirm('Delete this stock item?'))return;await db.from('stock_items').delete().eq('id',id).eq('institution_id',CI.id);toast('Deleted');await logAction(CI.id,CU.id,'STOCK_DELETED','ID:'+id);loadStock();loadDash();}
+
+// ── PROCUREMENT ──────────────────────────────────────────────
+let pfOpen=false;
+function toggleProcForm(){pfOpen=!pfOpen;document.getElementById('proc-form').style.display=pfOpen?'block':'none';}
+function calcProcTotal(){const q=parseFloat(document.getElementById('p-qty').value)||0;const p=parseFloat(document.getElementById('p-price').value)||0;document.getElementById('p-total').value=(q*p).toFixed(2);}
+function checkPriceAnomaly(){
+  const curr=parseFloat(document.getElementById('p-price').value)||0;
+  const prev=parseFloat(document.getElementById('p-prev').value)||0;
+  const el=document.getElementById('price-anomaly-warning');
+  if(!curr||!prev){el.style.display='none';return;}
+  const pct=Math.round(((curr-prev)/prev)*100);
+  if(pct>50){el.style.display='block';el.innerHTML=`🚨 CRITICAL: Price increased by ${pct}% above previous price. This may indicate price manipulation. Review before approving.`;}
+  else if(pct>25){el.style.display='block';el.innerHTML=`⚠️ HIGH: Price increased by ${pct}% above previous. Verify with supplier before proceeding.`;}
+  else if(pct>10){el.style.display='block';el.innerHTML=`⚠️ MEDIUM: Price increased by ${pct}% above previous. Monitor this supplier.`;}
+  else{el.style.display='none';}
 }
 
-// ── PROCUREMENT ────────────────────────────────────────────
-let procFormVisible = false;
-function toggleProcForm() {
-  procFormVisible = !procFormVisible;
-  document.getElementById('proc-form-card').style.display = procFormVisible ? 'block' : 'none';
+async function saveProc(){
+  const supplier=document.getElementById('p-supplier').value.trim();
+  const product=document.getElementById('p-product').value.trim();
+  if(!supplier||!product){toast('Supplier and product required','err');return;}
+  const qty=parseFloat(document.getElementById('p-qty').value)||0;
+  const price=parseFloat(document.getElementById('p-price').value)||0;
+  const prev=parseFloat(document.getElementById('p-prev').value)||null;
+  const pct=prev&&price?Math.round(((price-prev)/prev)*100):null;
+  const btn=document.getElementById('save-proc-btn');btn.disabled=true;btn.innerHTML='<span class="loader"></span>Saving...';
+  const{error}=await db.from('procurement_records').insert({institution_id:CI.id,supplier_name:supplier,product_name:product,quantity:qty,unit_price:price,total_amount:qty*price,department:document.getElementById('p-dept').value||null,invoice_number:document.getElementById('p-inv').value||null,invoice_date:document.getElementById('p-date').value||null,previous_price:prev,price_change_pct:pct,notes:document.getElementById('p-notes').value||null,recorded_by:CU.id});
+  btn.disabled=false;btn.innerHTML='💾 Save Record';
+  if(error){toast('Error: '+error.message,'err');return;}
+  if(pct&&pct>50)toast('⚠️ Saved — critical price anomaly detected! '+pct+'% increase','warn');
+  else toast('Procurement record saved!');
+  await logAction(CI.id,CU.id,'PROC_ADDED',`${supplier} - ${product} - ${fmtK(qty*price)}`);
+  ['p-supplier','p-product','p-qty','p-price','p-total','p-dept','p-inv','p-date','p-prev','p-notes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('price-anomaly-warning').style.display='none';
+  toggleProcForm();loadProc();
 }
 
-async function saveProcRecord() {
-  const supplier = document.getElementById('p-supplier').value.trim();
-  const product = document.getElementById('p-product').value.trim();
-  const qty = parseFloat(document.getElementById('p-qty').value) || 0;
-  const price = parseFloat(document.getElementById('p-price').value) || 0;
-  if (!supplier || !product) { toast('Supplier and product required', 'err'); return; }
-
-  const btn = document.getElementById('save-proc-btn');
-  btn.disabled = true; btn.innerHTML = '<span class="loader"></span> Saving...';
-
-  const total = qty * price;
-  const { error } = await db.from('procurement_records').insert({
-    institution_id: currentInstitution.id,
-    supplier_name: supplier,
-    product_name: product,
-    quantity: qty,
-    unit_price: price,
-    total_amount: total,
-    department: document.getElementById('p-dept').value.trim() || null,
-    invoice_number: document.getElementById('p-invoice').value.trim() || null,
-    recorded_by: currentUser.id
-  });
-
-  btn.disabled = false; btn.innerHTML = '💾 Save Record';
-  if (error) { toast('Failed: ' + error.message, 'err'); return; }
-  toast('Procurement record saved!');
-  ['p-supplier','p-product','p-qty','p-price','p-dept','p-invoice'].forEach(id => document.getElementById(id).value = '');
-  toggleProcForm();
-  loadProcurement();
+async function loadProc(){
+  if(!CI)return;
+  const{data:records}=await db.from('procurement_records').select('*').eq('institution_id',CI.id).order('created_at',{ascending:false});
+  const totalVal=(records||[]).reduce((s,r)=>s+(r.total_amount||0),0);
+  document.getElementById('proc-count-lbl').textContent=`${(records||[]).length} records · Total: ${fmtK(totalVal)}`;
+  if(!(records||[]).length){document.getElementById('proc-list').innerHTML='<div class="empty-state"><div class="empty-icon">💰</div><div class="empty-text">No records yet.</div></div>';return;}
+  document.getElementById('proc-list').innerHTML=`<table class="tbl"><thead><tr><th>Supplier</th><th>Product</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Price Change</th><th>Dept</th><th>Invoice</th><th>Date</th></tr></thead><tbody>${
+    records.map(r=>{const pc=r.price_change_pct;return`<tr><td><strong style="color:#fff;">${r.supplier_name}</strong></td><td>${r.product_name}</td><td>${r.quantity||'—'}</td><td>${r.unit_price?fmtK(r.unit_price):'—'}</td><td style="color:var(--gl);font-weight:700;">${r.total_amount?fmtK(r.total_amount):'—'}</td><td style="color:${pc>50?'var(--red)':pc>25?'var(--amber)':pc>0?'var(--green)':'var(--muted)'};font-weight:${pc&&Math.abs(pc)>10?700:400};">${pc!=null?(pc>0?'+':'')+pc+'%':'—'}</td><td>${r.department||'—'}</td><td>${r.invoice_number||'—'}</td><td style="color:var(--muted);">${fmtDate(r.invoice_date||r.created_at)}</td></tr>`;}).join('')}
+    </tbody></table>`;
 }
 
-async function loadProcurement() {
-  if (!currentInstitution) return;
-  document.getElementById('proc-list').innerHTML = '<div class="empty-state"><div class="loader"></div></div>';
-
-  const { data } = await db.from('procurement_records')
-    .select('*').eq('institution_id', currentInstitution.id)
-    .order('created_at', { ascending: false });
-
-  const records = data || [];
-  if (records.length === 0) {
-    document.getElementById('proc-list').innerHTML = '<div class="empty-state"><div class="empty-icon">💰</div><div class="empty-text">No procurement records yet.</div></div>';
-    return;
-  }
-
-  const rows = records.map(r => `<tr>
-    <td><strong style="color:#fff;">${r.supplier_name}</strong></td>
-    <td>${r.product_name}</td>
-    <td>${r.quantity}</td>
-    <td>${r.unit_price ? 'K' + Number(r.unit_price).toFixed(2) : '—'}</td>
-    <td style="color:var(--gl);font-weight:700;">${r.total_amount ? 'K' + Number(r.total_amount).toLocaleString() : '—'}</td>
-    <td>${r.department || '—'}</td>
-    <td>${r.invoice_number || '—'}</td>
-    <td style="color:var(--muted);">${new Date(r.created_at).toLocaleDateString('en-ZM')}</td>
-  </tr>`).join('');
-
-  document.getElementById('proc-list').innerHTML = `
-    <div class="table-wrap">
-    <table class="data-table">
-      <thead><tr><th>Supplier</th><th>Product</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Dept</th><th>Invoice</th><th>Date</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    </div>`;
-}
-
-// ── REPORTS ────────────────────────────────────────────────
-async function loadReports() {
-  if (!currentInstitution) return;
-  document.getElementById('reports-content').innerHTML = '<div class="empty-state"><div class="loader"></div></div>';
-
-  const [stockRes, procRes] = await Promise.all([
-    db.from('stock_items').select('*').eq('institution_id', currentInstitution.id),
-    db.from('procurement_records').select('*').eq('institution_id', currentInstitution.id)
+// ── REPORTS ──────────────────────────────────────────────────
+async function loadReports(){
+  if(!CI)return;
+  const[{data:stock},{data:proc}]=await Promise.all([
+    db.from('stock_items').select('*').eq('institution_id',CI.id),
+    db.from('procurement_records').select('*').eq('institution_id',CI.id)
   ]);
-
-  const stock = stockRes.data || [];
-  const proc = procRes.data || [];
-  const alerts = runStockAlerts(stock);
-  const totalStockValue = stock.reduce((s, i) => s + (i.quantity * (i.unit_cost || 0)), 0);
-  const totalProcValue = proc.reduce((s, r) => s + (r.total_amount || 0), 0);
-
-  document.getElementById('reports-content').innerHTML = `
-    <div class="stats-grid" style="margin-bottom:16px;">
-      <div class="stat-card" style="--stat-color:var(--il);">
-        <div class="stat-value" style="color:var(--il);">${stock.length}</div>
-        <div class="stat-label">Stock Items</div>
-      </div>
-      <div class="stat-card" style="--stat-color:var(--red);">
-        <div class="stat-value" style="color:var(--red);">${alerts.length}</div>
-        <div class="stat-label">Active Alerts</div>
-      </div>
-      <div class="stat-card" style="--stat-color:var(--amber);">
-        <div class="stat-value" style="color:var(--amber);">${stock.filter(s=>s.quantity<(s.reorder_level||10)).length}</div>
-        <div class="stat-label">Low Stock Items</div>
-      </div>
-      <div class="stat-card" style="--stat-color:var(--green);">
-        <div class="stat-value" style="color:var(--green);">${proc.length}</div>
-        <div class="stat-label">Procurement Records</div>
-      </div>
+  const alerts=runAlerts(stock||[]);
+  const ew=runEarlyWarning(stock||[]);
+  const tv=(stock||[]).reduce((s,i)=>s+(i.quantity*(i.unit_cost||0)),0);
+  const tp=(proc||[]).reduce((s,r)=>s+(r.total_amount||0),0);
+  const priceAnomalies=(proc||[]).filter(r=>r.price_change_pct&&r.price_change_pct>25);
+  document.getElementById('reps-content').innerHTML=`
+    <div class="stats-grid" style="margin-bottom:14px;">
+      <div class="sc" style="--sc:var(--il);"><div class="sc-v" style="color:var(--il);">${(stock||[]).length}</div><div class="sc-l">Stock Items</div><div class="sc-n" style="color:var(--il);">${fmtK(tv)} value</div></div>
+      <div class="sc" style="--sc:var(--red);"><div class="sc-v" style="color:var(--red);">${alerts.length}</div><div class="sc-l">Active Alerts</div><div class="sc-n" style="color:var(--red);">${alerts.filter(a=>a.sev==='critical').length} critical</div></div>
+      <div class="sc" style="--sc:var(--amber);"><div class="sc-v" style="color:var(--amber);">${ew.length}</div><div class="sc-l">Early Warnings</div></div>
+      <div class="sc" style="--sc:var(--green);"><div class="sc-v" style="color:var(--green);">${(proc||[]).length}</div><div class="sc-l">Proc Records</div><div class="sc-n" style="color:var(--gl);">${fmtK(tp)} total</div></div>
     </div>
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-title">📦 Stock Summary</div>
-        <div style="font-size:13px;color:#ccc;line-height:2.4;">
-          <div>Total items tracked: <strong style="color:#fff;">${stock.length}</strong></div>
-          <div>Items below reorder: <strong style="color:var(--amber);">${stock.filter(s=>s.quantity<(s.reorder_level||10)).length}</strong></div>
-          <div>Out of stock: <strong style="color:var(--red);">${stock.filter(s=>s.quantity===0).length}</strong></div>
-          <div>Total stock value: <strong style="color:var(--gl);">K${totalStockValue.toLocaleString()}</strong></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-title">💰 Procurement Summary</div>
-        <div style="font-size:13px;color:#ccc;line-height:2.4;">
-          <div>Total records: <strong style="color:#fff;">${proc.length}</strong></div>
-          <div>Total value: <strong style="color:var(--gl);">K${totalProcValue.toLocaleString()}</strong></div>
-          <div>Institution: <strong style="color:#fff;">${currentInstitution.name}</strong></div>
-          <div>Sector: <strong style="color:#fff;">${currentInstitution.sector}</strong></div>
-        </div>
-      </div>
+    <div class="g2">
+      <div class="card"><div class="card-title">📦 Stock Analysis</div><div style="font-size:13px;color:#ccc;line-height:2.5;"><div>Total items: <strong style="color:#fff;">${(stock||[]).length}</strong></div><div>Total value: <strong style="color:var(--gl);">${fmtK(tv)}</strong></div><div>Below reorder: <strong style="color:var(--amber);">${(stock||[]).filter(s=>s.quantity<(s.reorder_level||10)).length}</strong></div><div>Out of stock: <strong style="color:var(--red);">${(stock||[]).filter(s=>s.quantity===0).length}</strong></div><div>Healthy items: <strong style="color:var(--green);">${(stock||[]).filter(s=>s.quantity>=(s.reorder_level||10)).length}</strong></div></div></div>
+      <div class="card"><div class="card-title">💰 Procurement Analysis</div><div style="font-size:13px;color:#ccc;line-height:2.5;"><div>Total records: <strong style="color:#fff;">${(proc||[]).length}</strong></div><div>Total value: <strong style="color:var(--gl);">${fmtK(tp)}</strong></div><div>Price anomalies: <strong style="color:var(--red);">${priceAnomalies.length}</strong></div><div>High risk (>25%): <strong style="color:var(--red);">${priceAnomalies.length}</strong></div></div></div>
     </div>
-    <div class="card">
-      <div class="card-title">🚨 Active Alerts Report</div>
-      <div class="card-sub">Generated by rule engine — ${new Date().toLocaleDateString('en-ZM')}</div>
-      ${alerts.length === 0
-        ? '<div class="empty-state" style="padding:24px;"><div class="empty-icon">✅</div><div class="empty-text">No alerts. All stock healthy.</div></div>'
-        : `<div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Alert</th><th>Item</th><th>Quantity</th><th>Severity</th></tr></thead>
-          <tbody>${alerts.map(a=>`<tr>
-            <td>${a.title}</td>
-            <td><strong style="color:#fff;">${a.item.name}</strong></td>
-            <td style="color:${a.item.quantity===0?'var(--red)':'var(--amber)'};">${a.item.quantity} ${a.item.unit||'units'}</td>
-            <td><div class="badge ${a.severity==='critical'?'b-red':'b-amber'}">${a.severity.toUpperCase()}</div></td>
-          </tr>`).join('')}
-          </tbody></table></div>`
-      }
-    </div>`;
+    ${alerts.length?`<div class="card"><div class="card-title">🚨 Current Alerts</div>${alerts.map(a=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);"><div style="font-size:12px;font-weight:600;color:#fff;">${a.title}</div><div class="badge ${a.sev==='critical'?'b-red':'b-amber'}">${a.sev.toUpperCase()}</div></div>`).join('')}</div>`:''
+    }
+    ${priceAnomalies.length?`<div class="card"><div class="card-title">⚠️ Price Anomalies Detected</div><div class="card-sub">Procurement records with significant price increases</div><div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Supplier</th><th>Product</th><th>Current Price</th><th>Previous Price</th><th>Change</th><th>Risk</th></tr></thead><tbody>${priceAnomalies.map(r=>`<tr><td><strong style="color:#fff;">${r.supplier_name}</strong></td><td>${r.product_name}</td><td>${r.unit_price?fmtK(r.unit_price):'—'}</td><td>${r.previous_price?fmtK(r.previous_price):'—'}</td><td style="color:${r.price_change_pct>50?'var(--red)':'var(--amber)'};font-weight:700;">+${r.price_change_pct}%</td><td><div class="badge ${r.price_change_pct>50?'b-red':'b-amber'}">${r.price_change_pct>50?'CRITICAL':'HIGH'}</div></td></tr>`).join('')}</tbody></table></div></div>`:''}`;
 }
 
-// ── INIT ───────────────────────────────────────────────────
-async function init() {
-  const { data: { session } } = await db.auth.getSession();
-  if (session?.user) {
-    currentUser = session.user;
-    await loadUserInstitution();
-    showApp();
+// ── TEAM MEMBERS ─────────────────────────────────────────────
+async function addStaffMember(){
+  const name=document.getElementById('au-name').value.trim();
+  const email=document.getElementById('au-email').value.trim();
+  const pass=document.getElementById('au-pass').value.trim();
+  const role=document.getElementById('au-role').value;
+  if(!name||!email||!pass){toast('All fields required','err');return;}
+  if(pass.length<6){toast('Password min 6 characters','err');return;}
+  const btn=document.getElementById('au-btn');btn.disabled=true;btn.innerHTML='<span class="loader"></span>Adding...';
+  const{data:aD,error:aE}=await db.auth.signUp({email,password:pass,options:{data:{full_name:name}}});
+  if(aE){toast('Error: '+aE.message,'err');btn.disabled=false;btn.innerHTML='Add Staff Member →';return;}
+  await db.from('user_profiles').insert({id:aD.user.id,institution_id:CI.id,full_name:name,email,role});
+  btn.disabled=false;btn.innerHTML='Add Staff Member →';
+  toast('Staff member added: '+name);await logAction(CI.id,CU.id,'STAFF_ADDED','Added: '+name+' role:'+role);closeAllModals();loadTeam();
+}
+
+async function loadTeam(){
+  if(!CI)return;
+  const{data:users}=await db.from('user_profiles').select('*').eq('institution_id',CI.id).order('created_at',{ascending:false});
+  const roleColors={'admin':'b-indigo','procurement_officer':'b-amber','finance_manager':'b-cyan','staff':'b-muted'};
+  document.getElementById('team-tbody').innerHTML=(users||[]).map(u=>`<tr><td><strong style="color:#fff;">${u.full_name||'—'}</strong></td><td>${u.email||'—'}</td><td><div class="badge ${roleColors[u.role]||'b-muted'}">${(u.role||'staff').toUpperCase().replace(/_/g,' ')}</div></td><td><div class="badge ${u.is_active?'b-green':'b-red'}">${u.is_active?'ACTIVE':'INACTIVE'}</div></td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--muted);">No team members</td></tr>';
+}
+
+async function loadProfile(){
+  if(!CI)return;
+  document.getElementById('profile-info').innerHTML=`<div>👤 ${CP?.full_name||'—'}</div><div>📧 ${CU?.email||'—'}</div><div>🔑 Role: ${(CP?.role||'admin').replace(/_/g,' ')}</div>`;
+  document.getElementById('inst-profile-info').innerHTML=`<div>🏢 ${CI.name}</div><div>🏭 Sector: ${CI.sector}</div><div>📍 Province: ${CI.province||'—'}</div><div>📦 Plan: ${CI.subscription_plan||'basic'}</div><div>📅 Next payment: ${CI.next_payment_date||'—'}</div>`;
+  document.getElementById('billing-plan').textContent=(CI.subscription_plan||'basic').charAt(0).toUpperCase()+(CI.subscription_plan||'basic').slice(1)+' Plan';
+  document.getElementById('billing-inst').textContent=CI.name;
+  document.getElementById('billing-due').textContent=CI.next_payment_date||'—';
+  const prices={basic:'K3,000',pro:'K10,000',enterprise:'K30,000'};
+  document.getElementById('billing-price').innerHTML=(prices[CI.subscription_plan]||'K3,000')+'<span style="font-size:12px;color:var(--muted);">/month</span>';
+}
+
+// ══ PDF EXPORTS ══════════════════════════════════════════════
+async function exportAlertsPDF(){
+  const{data:stock}=await db.from('stock_items').select('*').eq('institution_id',CI.id);
+  const alerts=runAlerts(stock||[]);
+  const{jsPDF}=window.jspdf;const doc=new jsPDF();
+  doc.setFontSize(18);doc.text('T.LOP SENTINEL — ALERTS REPORT',14,20);
+  doc.setFontSize(12);doc.text(CI.name,14,30);doc.text('Generated: '+new Date().toLocaleString('en-ZM'),14,38);
+  doc.autoTable({startY:45,head:[['Alert','Department','Quantity','Severity']],body:alerts.map(a=>[a.title,a.item.department||'—',a.item.quantity+' '+(a.item.unit||''),a.sev.toUpperCase()]),styles:{fontSize:10},headStyles:{fillColor:[99,102,241]}});
+  doc.save('sentinel-alerts-'+CI.name+'.pdf');toast('PDF exported!');
+}
+
+async function exportStockPDF(){
+  const{data:items}=await db.from('stock_items').select('*').eq('institution_id',CI.id);
+  const{jsPDF}=window.jspdf;const doc=new jsPDF('landscape');
+  doc.setFontSize(18);doc.text('T.LOP SENTINEL — STOCK REGISTER',14,20);
+  doc.setFontSize(12);doc.text(CI.name,14,30);doc.text('Generated: '+new Date().toLocaleString('en-ZM'),14,38);
+  doc.autoTable({startY:45,head:[['Item','Category','Department','Quantity','Unit','Reorder Level','Unit Cost (K)','Status']],body:(items||[]).map(i=>[i.name,i.category||'—',i.department||'—',i.quantity,i.unit||'—',i.reorder_level||10,i.unit_cost?'K'+i.unit_cost:'—',i.quantity===0?'OUT OF STOCK':i.quantity<5?'CRITICAL':i.quantity<(i.reorder_level||10)?'LOW STOCK':'NORMAL']),styles:{fontSize:9},headStyles:{fillColor:[99,102,241]}});
+  doc.save('sentinel-stock-'+CI.name+'.pdf');toast('Stock PDF exported!');
+}
+
+async function exportProcPDF(){
+  const{data:records}=await db.from('procurement_records').select('*').eq('institution_id',CI.id);
+  const{jsPDF}=window.jspdf;const doc=new jsPDF('landscape');
+  doc.setFontSize(18);doc.text('T.LOP SENTINEL — PROCUREMENT REPORT',14,20);
+  doc.setFontSize(12);doc.text(CI.name,14,30);doc.text('Generated: '+new Date().toLocaleString('en-ZM'),14,38);
+  doc.autoTable({startY:45,head:[['Supplier','Product','Qty','Unit Price','Total','Dept','Invoice','Date']],body:(records||[]).map(r=>[r.supplier_name,r.product_name,r.quantity||'—',r.unit_price?'K'+r.unit_price:'—',r.total_amount?'K'+r.total_amount:'—',r.department||'—',r.invoice_number||'—',fmtDate(r.invoice_date||r.created_at)]),styles:{fontSize:9},headStyles:{fillColor:[99,102,241]}});
+  doc.save('sentinel-procurement-'+CI.name+'.pdf');toast('Procurement PDF exported!');
+}
+
+async function exportFullReportPDF(){
+  const[{data:stock},{data:proc}]=await Promise.all([
+    db.from('stock_items').select('*').eq('institution_id',CI.id),
+    db.from('procurement_records').select('*').eq('institution_id',CI.id)
+  ]);
+  const alerts=runAlerts(stock||[]);
+  const tv=(stock||[]).reduce((s,i)=>s+(i.quantity*(i.unit_cost||0)),0);
+  const tp=(proc||[]).reduce((s,r)=>s+(r.total_amount||0),0);
+  const{jsPDF}=window.jspdf;const doc=new jsPDF();
+  doc.setFontSize(20);doc.setTextColor(99,102,241);doc.text('T.LOP SENTINEL',14,20);
+  doc.setFontSize(14);doc.setTextColor(0,0,0);doc.text('Intelligence Report — '+CI.name,14,30);
+  doc.setFontSize(10);doc.text('Generated: '+new Date().toLocaleString('en-ZM'),14,38);
+  doc.setFontSize(12);doc.text('SUMMARY',14,50);
+  doc.autoTable({startY:55,body:[['Institution',CI.name],['Sector',CI.sector],['Plan',CI.subscription_plan||'basic'],['Stock Items',(stock||[]).length],['Stock Value','K'+tv.toLocaleString()],['Active Alerts',alerts.length],['Procurement Records',(proc||[]).length],['Total Procurement Value','K'+tp.toLocaleString()]],theme:'grid',styles:{fontSize:10}});
+  if(alerts.length){
+    doc.addPage();doc.setFontSize(14);doc.text('ACTIVE ALERTS',14,20);
+    doc.autoTable({startY:25,head:[['Alert','Severity','Department']],body:alerts.map(a=>[a.title,a.sev.toUpperCase(),a.item.department||'—']),headStyles:{fillColor:[239,68,68]}});
   }
+  doc.save('sentinel-full-report-'+CI.name+'.pdf');toast('Full report PDF exported!');
 }
 
+// ══ EXCEL EXPORTS ════════════════════════════════════════════
+async function exportStockExcel(){
+  const{data:items}=await db.from('stock_items').select('*').eq('institution_id',CI.id);
+  const ws=XLSX.utils.json_to_sheet((items||[]).map(i=>({'Item Name':i.name,'Category':i.category||'','Department':i.department||'','Quantity':i.quantity,'Unit':i.unit||'','Reorder Level':i.reorder_level||10,'Unit Cost (K)':i.unit_cost||0,'Supplier':i.supplier||'','Daily Consumption':i.daily_consumption||'','Status':i.quantity===0?'OUT OF STOCK':i.quantity<5?'CRITICAL':i.quantity<(i.reorder_level||10)?'LOW STOCK':'NORMAL'})));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Stock');XLSX.writeFile(wb,'sentinel-stock-'+CI.name+'.xlsx');toast('Excel exported!');
+}
+
+async function exportProcExcel(){
+  const{data:records}=await db.from('procurement_records').select('*').eq('institution_id',CI.id);
+  const ws=XLSX.utils.json_to_sheet((records||[]).map(r=>({'Supplier':r.supplier_name,'Product':r.product_name,'Quantity':r.quantity||0,'Unit Price (K)':r.unit_price||0,'Total (K)':r.total_amount||0,'Price Change %':r.price_change_pct||'—','Department':r.department||'','Invoice No.':r.invoice_number||'','Date':fmtDate(r.invoice_date||r.created_at)})));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Procurement');XLSX.writeFile(wb,'sentinel-procurement-'+CI.name+'.xlsx');toast('Excel exported!');
+}
+
+async function exportFullReportExcel(){
+  const[{data:stock},{data:proc}]=await Promise.all([
+    db.from('stock_items').select('*').eq('institution_id',CI.id),
+    db.from('procurement_records').select('*').eq('institution_id',CI.id)
+  ]);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet((stock||[]).map(i=>({'Item':i.name,'Category':i.category,'Department':i.department,'Quantity':i.quantity,'Unit':i.unit,'Reorder Level':i.reorder_level,'Unit Cost':i.unit_cost,'Supplier':i.supplier}))),'Stock');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet((proc||[]).map(r=>({'Supplier':r.supplier_name,'Product':r.product_name,'Qty':r.quantity,'Unit Price':r.unit_price,'Total':r.total_amount,'Dept':r.department,'Invoice':r.invoice_number}))),'Procurement');
+  XLSX.writeFile(wb,'sentinel-full-report-'+CI.name+'.xlsx');toast('Excel exported!');
+}
+
+async function exportAlertsExcelInst(){
+  const{data:stock}=await db.from('stock_items').select('*').eq('institution_id',CI.id);
+  const alerts=runAlerts(stock||[]);
+  const ws=XLSX.utils.json_to_sheet(alerts.map(a=>({'Alert':a.title,'Severity':a.sev.toUpperCase(),'Department':a.item.department||'','Quantity':a.item.quantity,'Unit':a.item.unit||'','Recommended Action':a.rec})));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Alerts');XLSX.writeFile(wb,'sentinel-alerts.xlsx');toast('Excel exported!');
+}
+
+async function exportPaymentsExcel(){
+  const{data:insts}=await db.from('institutions').select('*');
+  const pp={basic:'K3,000',pro:'K10,000',enterprise:'K30,000'};
+  const today=new Date();
+  const ws=XLSX.utils.json_to_sheet((insts||[]).map(i=>{const due=i.next_payment_date?new Date(i.next_payment_date):null;const diff=due?Math.round((due-today)/(1000*60*60*24)):null;return{'Institution':i.name,'Sector':i.sector,'Province':i.province||'','Plan':(i.subscription_plan||'basic').toUpperCase(),'Monthly Fee':pp[i.subscription_plan]||'K3,000','Next Payment':i.next_payment_date||'Not set','Days Until Due':diff!=null?diff:'—','Status':i.is_locked?'SUSPENDED':diff<0?'OVERDUE':diff<=7?'DUE SOON':'ACTIVE'};}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Payments');XLSX.writeFile(wb,'sentinel-payments.xlsx');toast('Excel exported!');
+}
+
+async function exportAlertsExcel(){
+  const{data:stock}=await db.from('stock_items').select('*,institutions(name)');
+  const alerts=runAlerts(stock||[]);
+  const ws=XLSX.utils.json_to_sheet(alerts.map(a=>({'Institution':a.item.institutions?.name||'—','Alert':a.title,'Severity':a.sev.toUpperCase(),'Department':a.item.department||'','Quantity':a.item.quantity})));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'System Alerts');XLSX.writeFile(wb,'sentinel-system-alerts.xlsx');toast('Exported!');
+}
+
+async function exportLogsExcel(){
+  const{data:logs}=await db.from('activity_logs').select('*,user_profiles(full_name,email),institutions(name)').order('created_at',{ascending:false}).limit(500);
+  const ws=XLSX.utils.json_to_sheet((logs||[]).map(l=>({'Action':l.action,'Details':l.details||'','User':l.user_profiles?.full_name||l.user_profiles?.email||'System','Institution':l.institutions?.name||'System','Date/Time':new Date(l.created_at).toLocaleString('en-ZM')})));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Audit Logs');XLSX.writeFile(wb,'sentinel-audit-logs.xlsx');toast('Exported!');
+}
+
+// ══ AUDIT LOG ════════════════════════════════════════════════
+async function logAction(institutionId,userId,action,details){try{await db.from('activity_logs').insert({institution_id:institutionId||null,user_id:userId,action,details});}catch(e){}}
+
+// ══ INIT ════════════════════════════════════════════════════
+document.getElementById('ci-date').value=new Date(Date.now()+30*24*60*60*1000).toISOString().split('T')[0];
+document.getElementById('p-date').value=new Date().toISOString().split('T')[0];
+
+async function init(){
+  const{data:{session}}=await db.auth.getSession();
+  if(session?.user){CU=session.user;await initApp();}
+}
 init();
 </script>
-
-<!--
-════════════════════════════════════════════════════════════
-  SETUP GUIDE — READ THIS BEFORE DEPLOYING
-════════════════════════════════════════════════════════════
-
-STEP 1 — CREATE SUPABASE PROJECT
-  Go to: https://supabase.com
-  Sign up free → New Project
-  Name it: tlop-sentinel
-  Choose region: closest to Zambia (EU West)
-  Save your database password
-
-STEP 2 — GET YOUR API KEYS
-  In your Supabase project → Settings → API
-  Copy:
-    Project URL  → replace SUPABASE_URL above
-    anon public  → replace SUPABASE_ANON_KEY above
-
-STEP 3 — RUN DATABASE SCHEMA
-  In Supabase → SQL Editor → paste this:
-
----SQL START---
-
--- Enable UUID
-create extension if not exists "uuid-ossp";
-
--- INSTITUTIONS
-create table institutions (
-  id uuid primary key default uuid_generate_v4(),
-  name text not null,
-  sector text not null default 'other',
-  created_by uuid,
-  created_at timestamptz default now()
-);
-
--- USER PROFILES
-create table user_profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  institution_id uuid references institutions(id) on delete cascade,
-  full_name text,
-  email text,
-  role text default 'admin',
-  created_at timestamptz default now()
-);
-
--- STOCK ITEMS
-create table stock_items (
-  id uuid primary key default uuid_generate_v4(),
-  institution_id uuid references institutions(id) on delete cascade,
-  name text not null,
-  category text,
-  department text,
-  quantity numeric default 0,
-  unit text,
-  unit_cost numeric,
-  supplier text,
-  reorder_level integer default 10,
-  added_by uuid,
-  created_at timestamptz default now()
-);
-
--- PROCUREMENT RECORDS
-create table procurement_records (
-  id uuid primary key default uuid_generate_v4(),
-  institution_id uuid references institutions(id) on delete cascade,
-  supplier_name text not null,
-  product_name text not null,
-  quantity numeric,
-  unit_price numeric,
-  total_amount numeric,
-  department text,
-  invoice_number text,
-  recorded_by uuid,
-  created_at timestamptz default now()
-);
-
--- ROW LEVEL SECURITY (institution isolation)
-alter table institutions enable row level security;
-alter table user_profiles enable row level security;
-alter table stock_items enable row level security;
-alter table procurement_records enable row level security;
-
--- USER PROFILES POLICIES
-create policy "Users see own profile"
-  on user_profiles for select
-  using (id = auth.uid());
-
-create policy "Users insert own profile"
-  on user_profiles for insert
-  with check (id = auth.uid());
-
--- INSTITUTIONS POLICIES
-create policy "Users see own institution"
-  on institutions for select
-  using (
-    id in (
-      select institution_id from user_profiles where id = auth.uid()
-    )
-  );
-
-create policy "Creator can insert institution"
-  on institutions for insert
-  with check (true);
-
--- STOCK ITEMS POLICIES (institution isolation)
-create policy "Institution stock access"
-  on stock_items for all
-  using (
-    institution_id in (
-      select institution_id from user_profiles where id = auth.uid()
-    )
-  );
-
--- PROCUREMENT POLICIES (institution isolation)
-create policy "Institution procurement access"
-  on procurement_records for all
-  using (
-    institution_id in (
-      select institution_id from user_profiles where id = auth.uid()
-    )
-  );
-
----SQL END---
-
-STEP 4 — CREATE DEMO ACCOUNT
-  In Supabase → Authentication → Users → Add User
-  Email: admin@sentinel.zm
-  Password: sentinel2026
-  Then in SQL Editor run:
-
-  -- First get the user ID from Authentication → Users
-  -- Replace YOUR_USER_ID with the actual UUID
-
-  insert into institutions (name, sector, created_by)
-  values ('Demo Hospital', 'hospital', 'YOUR_USER_ID')
-  returning id;
-
-  -- Then insert the profile (replace both IDs)
-  insert into user_profiles (id, institution_id, full_name, email, role)
-  values ('YOUR_USER_ID', 'INSTITUTION_ID', 'Demo Admin', 'admin@sentinel.zm', 'admin');
-
-STEP 5 — ADD YOUR KEYS TO HTML
-  Find these two lines at the top of the JavaScript:
-  const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-  const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
-  Replace with your actual values from Step 2.
-
-STEP 6 — DEPLOY TO GITHUB PAGES
-  1. Create new GitHub repo: sentinel-app (public)
-  2. Upload this file as index.html
-  3. Settings → Pages → main branch → Save
-  4. Wait 2 minutes
-  5. Your live URL: martinmut
+</body>
+</html>
